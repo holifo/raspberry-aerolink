@@ -26,6 +26,7 @@
 
 <p align="center">
   <a href="#install"><b>Install</b></a>&nbsp;·&nbsp;
+  <a href="docs/webpanel.md"><b>Web panel</b></a>&nbsp;·&nbsp;
   <a href="docs/settings.md"><b>Settings</b></a>&nbsp;·&nbsp;
   <a href="docs/messages.md"><b>Messages and privacy</b></a>&nbsp;·&nbsp;
   <a href="docs/troubleshooting.md"><b>Troubleshooting</b></a>&nbsp;·&nbsp;
@@ -162,7 +163,8 @@ the web panel's address. Your answers are saved in `config/settings.local.yml` (
 
 Any of them runs alone or beside the others on one computer, each with its own folder, settings and web
 panel. When AeroLink uses an RTL-SDR that a satellite pass needs, it lets go of it two minutes before and
-starts again after it; a pass on another RTL-SDR doesn't stop it. See
+starts again after it; a pass on another RTL-SDR doesn't stop it. Use
+Raspberry-SatWX 1.9.0 and Raspberry-Downlink 1.13.0 or newer beside it. See
 [sharing the receiver](docs/sharing.md).
 
 ## Quick start
@@ -174,7 +176,7 @@ starts again after it; a pass on another RTL-SDR doesn't stop it. See
 
 > [!TIP]
 > Nothing arrives? Try the gain first: aim for the most dB above the noise on the **Live** page, then see
-> [troubleshooting](docs/troubleshooting.md).
+> [troubleshooting](docs/troubleshooting.md). Signed in, that page says when the gain is too high or too low.
 
 ## Features
 
@@ -184,7 +186,7 @@ starts again after it; a pass on another RTL-SDR doesn't stop it. See
 - Restarts a decoder that stops, and says on every page whether it is listening, paused or has a fault.
 
 **The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light or dark)
-- **Flights:** number, registration, type, operator, signal and a silhouette of the aircraft. Sort by any column, filter by day, kind of aircraft, operator or position, download as CSV.
+- **Flights:** number, registration, type, operator, signal and a silhouette of the aircraft. Sort by any column, filter by day, kind of aircraft, operator or position, download as CSV. Aircraft heard for the first time are marked.
 - **A flight:** its details, track, signal, messages and the same aircraft's other flights.
 - **Live:** a moving spectrum and waterfall of the band, the signal on every channel, the newest messages as they arrive, and a check of the gain and the antenna.
 - **Messages:** each with a sentence in plain words and the original under it. Formats only the airline can read are shown as they are.
@@ -231,7 +233,7 @@ cd ~/raspberry-aerolink && git pull && ./install_and_upgrade.sh
 | Topic | Pages |
 |---|---|
 | **Start here** | [installing](docs/install.md) · [troubleshooting](docs/troubleshooting.md) · [changelog](CHANGELOG.md) |
-| **Station** | [settings](docs/settings.md) · [sharing the receiver](docs/sharing.md) |
+| **Station** | [the web panel](docs/webpanel.md) · [settings](docs/settings.md) · [sharing the receiver](docs/sharing.md) |
 | **Messages** | [messages and privacy](docs/messages.md) |
 
 ## Licence

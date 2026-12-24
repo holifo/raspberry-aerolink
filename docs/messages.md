@@ -15,8 +15,11 @@ those say so and show the original at once. AeroLink never guesses, and a contro
 doesn't know word for word is shown as sent, with its values in brackets: `CROSS [position] AT [level] (ATVIM 370)`.
 
 Everyone who can open the web panel sees flights, positions, signal levels and statistics. **The text of
-the messages needs the admin sign-in.** `messages_public` opens it to everyone. Many countries let you
-receive such messages but not pass them on, so check the rules where you live first.
+the messages needs the admin sign-in**, on every page that shows it. `messages_public` opens it to
+everyone. Many countries let you receive such messages but not pass them on, so check the rules where
+you live first.
+
+Messages and raw files are deleted after 30 days (`keep_days`); flights, positions and statistics stay.
 
 The raw messages in `/srv/aerolink/raw` (JSON, one a line, packed after the day ends) are readable only by
 your user.
