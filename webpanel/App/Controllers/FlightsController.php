@@ -9,14 +9,15 @@ use Lib\Silhouette;
 # /flights: who was heard; /flights/csv: the same list as a file; /flights/show?id=: one flight.
 class FlightsController extends \Lib\Controller {
   # what the list shows: ?q= (every day) and ?day=YYYY-MM-DD, else the last hours; ?ac= kind of
-  # aircraft, ?op= operator, ?pos=1 with a position; ?sort= and ?dir=
+  # aircraft, ?op= operator, ?pos=1 with a position, ?new=1 first time heard; ?sort= and ?dir=
   private static function asked($args) {
     $f = array();
-    foreach (array('q', 'day', 'ac', 'op', 'pos', 'sort', 'dir') as $k) { $f[$k] = self::text($args, $k); }
+    foreach (array('q', 'day', 'ac', 'op', 'pos', 'new', 'sort', 'dir') as $k) { $f[$k] = self::text($args, $k); }
     $t = \DateTime::createFromFormat('!Y-m-d', $f['day']);
     if (!$t || $t->format('Y-m-d') !== $f['day']) { $f['day'] = ''; }
     if (!in_array($f['ac'], Silhouette::KINDS, true)) { $f['ac'] = ''; }
     $f['pos'] = $f['pos'] === '1' ? '1' : '';
+    $f['new'] = $f['new'] === '1' ? '1' : '';
     if (!isset(\App\Models\Flights::SORT[$f['sort']])) { $f['sort'] = 'last'; $f['dir'] = ''; }
     if (!in_array($f['dir'], array('asc', 'desc'), true)) { $f['dir'] = self::first($f['sort']); }
     return $f;
@@ -46,8 +47,8 @@ class FlightsController extends \Lib\Controller {
     $flights = $model->find($f);
     View::renderTemplate('Flights/index.html', array('page' => 'flights', 'now' => time(), 'f' => $f, 'flights' => $flights, 'more' => $model->more,
       'types' => array_unique(array_column($flights, 'type')), 'heads' => $heads, 'operators' => $model->operators($f), 'kinds' => Silhouette::KINDS, 'csv' => self::address($f, array(), '/flights/csv'),
-      'filtered' => $f['q'] . $f['day'] . $f['ac'] . $f['op'] . $f['pos'] !== '',
-      'reset' => self::address($f, array('q' => '', 'day' => '', 'ac' => '', 'op' => '', 'pos' => ''))));
+      'filtered' => $f['q'] . $f['day'] . $f['ac'] . $f['op'] . $f['pos'] . $f['new'] !== '',
+      'reset' => self::address($f, array('q' => '', 'day' => '', 'ac' => '', 'op' => '', 'pos' => '', 'new' => ''))));
   }
 
   public function dataAction($args) {

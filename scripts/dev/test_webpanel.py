@@ -9,6 +9,7 @@
 Needs php (sqlite3, mbstring, intl), composer, npm, python3 with PyYAML and Jinja2, and for the
 screenshots Chrome or Chromium. Exit 1 when a check fails."""
 import argparse
+import base64
 import csv
 import getpass
 import http.client
@@ -20,6 +21,7 @@ import re
 import shutil
 import socket
 import sqlite3
+import struct
 import subprocess
 import sys
 import tempfile
@@ -46,7 +48,7 @@ LIBS = {
 }
 PUBLIC = ['/', '/flights', '/flights?q=aegean', '/flights?day={day}', '/flights/show?id=1', '/flights/show?id=2', '/map',
           '/statistics', '/about', '/live', '/admin/login']
-PUBLIC_DATA = ['/flights/data', '/flights/data?q=A3', '/flights/status', '/map/data?hours=24', '/live/data']
+PUBLIC_DATA = ['/live/spectrum', '/flights/data', '/flights/data?q=A3', '/flights/status', '/map/data?hours=24', '/live/data']
 PRIVATE = ['/messages', '/messages?kind=cpdlc', '/admin/settings', '/admin/security']
 LANGS = ['en', 'de', 'fr', 'it', 'es', 'gr', 'cn', 'hi', 'ar']
 SECRET = 'SECRETTEXT'
@@ -57,6 +59,23 @@ def check(ok, what):
     print(('  ok    ' if ok else '  FAIL  ') + what)
     if not ok:
         failures.append(what)
+
+
+def spectrum(path, centre, rate, signals, now, rows=130):
+    """A file like native/spectrum.c's: noise, and bursts on some channels."""
+    rnd, bins, ring = random.Random(7), 1024, 120
+    out = bytearray(ring * bins)
+    for n in range(rows):
+        at = n % ring * bins
+        for i in range(bins):
+            edge = 24 * max(0, abs(i - bins / 2) / (bins / 2) - .82) / .18
+            out[at + i] = max(0, int(70 - edge + rnd.gauss(0, 2)))
+        for hz, width, chance, level in signals:
+            if rnd.random() < chance:
+                c, w, top = round((hz - centre) / rate * bins) + bins // 2, width / rate * bins, level + rnd.uniform(-8, 8)
+                for i in range(int(c - 2 * w), int(c + 2 * w) + 1):
+                    out[at + i] = max(out[at + i], int(top - 14 * max(0, abs(i - c) - w / 2)))
+    path.write_bytes(struct.pack('<4sIIIQQQII16x', b'AL1S', bins, ring, rate, centre, rows, int(now * 1000), 0, 9000) + bytes(out))
 
 
 def seed(work):
@@ -101,14 +120,17 @@ def seed(work):
     (work / 'live/status.json').write_text(json.dumps({
         'state': 'listening', 'reason': '', 'until': None, 'since': now - 4000, 'serial': '777', 'last_message': now - 12,
         'pid': 1, 'updated': now + 86400, 'channels': [136975000], 'receivers': [
-            {'link': 'vdl2', 'state': 'listening', 'reason': '', 'until': None, 'since': now, 'serial': '777', 'channels': []},
-            {'link': 'acars', 'state': 'fault', 'reason': '/home/pi/secret/acarsdec: gone', 'until': None, 'since': now, 'serial': '888', 'channels': []}]}))
+            {'link': 'vdl2', 'state': 'listening', 'reason': '', 'until': None, 'since': now, 'serial': '777', 'channels': [136725000, 136775000, 136875000, 136975000]},
+            {'link': 'acars', 'state': 'fault', 'reason': '/home/pi/secret/acarsdec: gone', 'until': None, 'since': now, 'serial': '888', 'channels': [131525000, 131725000]}]}))
     def sig(f, link, lo, hi, noise, n):
         r = [[now - 580 * (n - i) / n, round(rnd.uniform(lo, hi), 1)] for i in range(n)]
         return {'freq': f, 'link': link, 'n': n, 'ts': r[-1][0] if r else None, 'level': r[-1][1] if r else None, 'noise': noise if r else None, 'recent': r}
     (work / 'live/signal.json').write_text(json.dumps({'updated': now, 'channels': [
         sig(136725000, 'vdl2', -38, -30, -47, 9), sig(136775000, 'vdl2', 0, 0, 0, 0), sig(136875000, 'vdl2', -33, -22, -46, 25),
         sig(136975000, 'vdl2', -30, -12, -46, 60), sig(131525000, 'acars', -35, -20, -62, 14), sig(131725000, 'acars', -28, -9, -61, 40)]}))
+    (work / 'run').mkdir()
+    spectrum(work / 'run/spectrum-vdl2.bin', 136800000, 1050000, [(136975000, 14000, .5, 150), (136875000, 14000, .25, 130), (136725000, 14000, .12, 112)], now + 86400)
+    spectrum(work / 'run/spectrum-acars.bin', 131650000, 960000, [(131725000, 6000, .35, 140), (131525000, 6000, .12, 118)], now + 86400)
     ver = (REPO / 'VERSION').read_text().strip()
     (work / 'live/update.json').write_text(json.dumps({'status': 'ok', 'installed': ver, 'repo': ver, 'latest': ver,
                                                        'behind': 0, 'dirty': 0, 'releases': '', 'checked': now, 'error': ''}))
@@ -135,7 +157,7 @@ def prepare(work, password='geheim-123'):
     data = settings.merged()
     data['admin_password'] = password
     v = render_config.variables(data)
-    v.update(db_file=str(work / 'panel.db'), live_path=str(work / 'live'), aerolink_home=str(REPO), target_user=getpass.getuser(),
+    v.update(db_file=str(work / 'panel.db'), live_path=str(work / 'live'), spectrum_path=str(work / 'run'), aerolink_home=str(REPO), target_user=getpass.getuser(),
              system_timezone={'stdout': 'Europe/Athens'})
     (wp / 'Config').mkdir()
     (wp / 'Config/Config.php').write_text(render_config.render('php', v))
@@ -229,11 +251,50 @@ def checks(site, work):
     one = data('q=SX-DVG')[0]['id']
     html = site.get('/flights/show?id=%d&kind=cpdlc' % one)[1]
     check('id="before"' in html and html.count('class="was"') >= 5 and SECRET not in html, 'the same aircraft on other days')
+    # first time heard: not in the first week, when everything is
+    db.execute("INSERT INTO flights (hex, flight, reg, first, last, messages) VALUES ('AAAA01', 'OLD1', 'N1OLD', ?, ?, 0)", (int(time.time()) - 40 * 86400,) * 2)
+    for f in ('NEW1', 'NEW2'):
+        db.execute("INSERT INTO flights (hex, flight, reg, first, last, messages) VALUES ('AAAA02', ?, 'N2NEW', ?, ?, 0)", (f, int(time.time()) - 60, int(time.time()) - 60))
+    db.commit()
+    got = {r['flight']: r['new'] for r in data('q=N2NEW') + data('q=N1OLD')}
+    check(got == {'NEW1': 1, 'NEW2': 0, 'OLD1': 0}, 'an aircraft is new on its first flight only, and not in the first week %s' % got)
+    firsts = data('new=1&q=N')
+    check(firsts and all(r['new'] for r in firsts) and 'NEW1' in {r['flight'] for r in firsts}, 'filter by first time heard')
+    check('class="is-first"' in site.get('/flights?q=N2NEW')[1], 'the list marks it')
+    # coverage: a position 200 km north, and one that can't be
+    top = db.execute("SELECT MAX(id) FROM flights").fetchone()[0]
+    lat, lon = (float(re.search(r'data-%s="([-0-9.]+)"' % k, site.get('/map')[1]).group(1)) for k in ('lat', 'lon'))
+    db.executemany('INSERT INTO positions (flight_id, ts, lat, lon, alt, coarse) VALUES (?,?,?,?,35000,0)', [(top, int(time.time()) - 50, lat + 700 / 111.19, lon), (top, int(time.time()) - 40, lat, lon + 60)])
+    db.commit()
+    page = site.get('/statistics')[1]
+    north = re.search(r'data-dir="0" data-km="(\d+)"', page)
+    check(north and 698 <= int(north.group(1)) <= 702, 'the coverage to the north %s' % (north and north.group(1)))
+    check(max(int(k) for k in re.findall(r'data-km="(\d+)"', page)) <= 800, 'nobody is heard from the other side of the world')
+    db.execute("DELETE FROM positions WHERE flight_id = ?", (top,))
+    db.execute("DELETE FROM flights WHERE hex IN ('AAAA01', 'AAAA02')")
+    db.commit()
+    check(all('check' not in r for r in json.loads(site.get('/live/data')[1])['receivers']), 'the gain check is the admin\'s')
     st = json.loads(site.get('/flights/status')[1])
     check(st['state'] == 'listening' and 'serial' not in st, 'station state')
     live = json.loads(site.get('/live/data')[1])
     check([(r['link'], r['state']) for r in live['receivers']] == [('vdl2', 'listening'), ('acars', 'fault')] and len(live['channels']) == 6
           and 'secret' not in json.dumps(live) and '888' not in json.dumps(live['receivers']), 'signal for everyone, without serials or reasons')
+    spec = lambda q='': json.loads(site.get('/live/spectrum' + q)[1])['spectra']
+    s = spec()
+    check([(x['link'], x['bins'], x['rate'], x['centre'], x['seq'], x['live']) for x in s] ==
+          [('vdl2', 1024, 1050000, 136800000, 130, True), ('acars', 1024, 960000, 131650000, 130, True)], 'the spectrum of both receivers')
+    raw = (work / 'run/spectrum-vdl2.bin').read_bytes()[64:]
+    check(base64.b64decode(s[0]['rows']) == raw[10 * 1024:] + raw[:10 * 1024], 'the last minute, oldest first')
+    check(base64.b64decode(spec('?vdl2=128')[0]['rows']) == raw[8 * 1024:10 * 1024] and spec('?vdl2=130')[0]['rows'] == '', 'only what is new')
+    check(len(base64.b64decode(spec('?vdl2=999&acars[]=1')[0]['rows'])) == 120 * 1024, 'everything again after a restart')
+    p = work / 'run/spectrum-acars.bin'
+    whole = p.read_bytes()
+    for bad in (b'', b'AL1S', whole[:3000], b'XXXX' + whole[4:], whole[:4] + b'\xff' * 8 + whole[12:]):
+        p.write_bytes(bad)
+        check([x['link'] for x in spec()] == ['vdl2'], 'a broken spectrum file is left out')
+    p.write_bytes(whole[:32] + struct.pack('<Q', int(time.time() * 1000) - 9000) + whole[40:])
+    check(spec()[1]['live'] is False, 'a spectrum that stopped says so')
+    p.write_bytes(whole)
     f = work / 'live/status.json'
     good = f.read_text()
     f.write_text(json.dumps(dict(json.loads(good), state='fault', reason='/home/pi/secret/path failed')))
@@ -274,6 +335,7 @@ def checks(site, work):
         s2 = Site(site.port)
         loc = s2.get('/admin/login', 'POST', {'al1_csrf': token, 'user': 'admin', 'password': 'geheim-123', 'next': bad})[2].get('Location')
         check(loc == '/messages', 'next=%s is not followed' % bad)
+    check(Site(site.port).get('/admin/login', 'POST', {'al1_csrf': token, 'user': 'admin', 'password': 'geheim-123', 'next': '/live'})[2].get('Location') == '/live', 'signing in from the live page leads back to it')
     pages(site, PRIVATE + public[:-1], 'signed in')
     html = site.get('/messages')[1]
     check('&lt;b&gt;x&lt;/b&gt;' in html and '<b>x</b>' not in html, 'a message with HTML is shown as text')
@@ -286,6 +348,21 @@ def checks(site, work):
     html = site.get('/live')[1]
     check('id="live"' in html and 'Climb to flight level 370' in html, 'the live page shows the newest messages to the admin')
     check('/home/pi/secret/acarsdec: gone' in site.get('/admin/security')[1], "the admin sees why a receiver failed")
+    look = lambda: {r['link']: r['check'] for r in json.loads(site.get('/live/data')[1])['receivers']}
+    f, status = work / 'run/spectrum-vdl2.bin', work / 'live/status.json'
+    whole, st0 = f.read_bytes(), status.read_text()
+    def gain(clipped, level):
+        f.write_bytes(whole[:32] + struct.pack('<QII', int(time.time() * 1000), clipped, level) + whole[48:])
+        return look()['vdl2']['gain']
+    check([gain(*x) for x in ((0, 9000), (5000, 60000), (0, 600), (0, 0))] == ['ok', 'high', 'low', ''], 'the gain check')
+    f.write_bytes(whole[:32] + struct.pack('<QII', int(time.time() * 1000) - 60000, 5000, 60000) + whole[48:])
+    check(look()['vdl2']['gain'] == '', 'no gain check from old samples')
+    f.write_bytes(whole)
+    s = json.loads(st0)
+    s['updated'], s['receivers'][0]['quiet'] = int(time.time()), 9000
+    status.write_text(json.dumps(s))
+    check(look()['vdl2']['quiet'] == 150, 'heard nothing for 150 minutes')
+    status.write_text(st0)
     fid = max(json.loads(site.get('/flights/data?q=-')[1])['flights'], key=lambda r: r['messages'])['id']
     ids = lambda q: [int(x) for x in re.findall(r'<article class="msg" data-id="(\d+)"', site.get('/flights/show?id=%d%s' % (fid, q))[1])]
     every = ids('')

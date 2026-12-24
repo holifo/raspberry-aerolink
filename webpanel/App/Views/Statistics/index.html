@@ -5,6 +5,7 @@
   <div class="kpi"><b>{{ totals.flights|number_format(0, '', ' ') }}</b><span>{{ lang['s_flights'] }}</span></div>
   <div class="kpi"><b>{{ totals.messages|number_format(0, '', ' ') }}</b><span>{{ lang['s_messages'] }}</span></div>
   <div class="kpi"><b>{{ totals.aircraft|number_format(0, '', ' ') }}</b><span>{{ lang['s_aircraft'] }}</span></div>
+  {% if totals.new %}<div class="kpi"><b>{{ totals.new }}</b><span><a href="/flights?new=1">{{ lang['s_new'] }}</a></span></div>{% endif %}
   {% if far %}<div class="kpi"><b>{{ far.km|round }} km</b><span>{{ lang['s_far'] }}: <a href="/flights/show?id={{ far.flight_id }}">{{ far.flight ?: far.reg ?: '–' }}</a></span></div>{% endif %}
 </div>
 {% set top = max(hours|map(h => h.n)) %}
@@ -20,6 +21,13 @@
 <div class="two">
   <section class="panel"><h2>{{ lang['s_channels'] }}</h2>{{ _self.bars(channels|map(c => {'name': (c.freq / 1000000)|number_format(3, '.', '') ~ ' MHz · ' ~ (c.freq < 135000000 ? 'ACARS' : 'VDL2'), 'n': c.n}), lang) }}</section>
   <section class="panel"><h2>{{ lang['s_operators'] }}</h2>{{ _self.bars(operators, lang) }}</section>
+  {% if cover %}<section class="panel"><h2>{{ lang['s_cover'] }}</h2>
+    <svg class="cover" viewBox="-226 -226 452 452" role="img" aria-label="{{ lang['s_cover'] }}">
+      {% for r in cover.rings %}<circle r="{{ r.r }}"/>{% endfor %}<path class="axes" d="M0-200V200M-200 0H200"/>
+      {% for w in cover.wedges %}<a href="/flights/show?id={{ w.id }}"><path class="wedge" data-dir="{{ w.dir }}" data-km="{{ w.km }}" d="{{ w.d }}"><title>{{ w.dir }}° · {{ w.km }} km</title></path></a>{% endfor %}
+      {% for r in cover.rings %}<text class="ring" x="4" y="{{ (-r.r + 11)|round(1) }}">{{ r.km }} km</text>{% endfor %}
+      <text y="-207">{{ lang['dir_n'] }}</text><text x="214" y="4">{{ lang['dir_e'] }}</text><text y="217">{{ lang['dir_s'] }}</text><text x="-214" y="4">{{ lang['dir_w'] }}</text>
+    </svg><p class="note">{{ lang['s_cover_hint'] }}</p></section>{% endif %}
   {% set rows = [] %}{% for k, t in time %}{% set rows = rows|merge([{'name': lang['st_' ~ k] ?? k, 'n': t.s, 'show': t.pct ~ ' %'}]) %}{% endfor %}
   <section class="panel"><h2>{{ lang['s_time'] }}</h2>{{ _self.bars(rows, lang) }}</section>
 </div>

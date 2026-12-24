@@ -5,6 +5,8 @@
   <h1 class="page-title">{{ lang['nav_live'] }}</h1>
   <div class="chips" id="receivers"></div>
 </div>
+<div id="checks"></div>
+<div id="spectra"></div>
 <section class="panel"><h2>{{ lang['lv_signal'] }}</h2>
   <div class="sig" id="signal"><p class="dim">{{ lang['lv_wait'] }}</p></div>
   <p class="note">{{ lang['lv_hint'] }}</p>
@@ -17,5 +19,6 @@
 </section>
 {% endblock %}
 {% block js_includes %}
+<script src="{{ asset('/assets/js/spectrum.js') }}"></script>
 <script src="{{ asset('/assets/js/signal.js') }}"></script>
 {% if messages is not null %}<script src="{{ asset('/assets/js/live.js') }}"></script>{% endif %}{% endblock %}

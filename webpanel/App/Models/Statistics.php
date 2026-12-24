@@ -15,7 +15,8 @@ class Statistics extends Flights {
     $today = strtotime('today');
     return array('flights' => $this->n('SELECT COUNT(*) FROM flights WHERE last >= :t', array(':t' => $today)),
                  'messages' => $this->n('SELECT COALESCE(SUM(n), 0) FROM hourly WHERE hour >= :t', array(':t' => $today)),
-                 'aircraft' => $this->n("SELECT COUNT(DISTINCT CASE hex WHEN '' THEN reg ELSE hex END) FROM flights"));
+                 'aircraft' => $this->n("SELECT (SELECT COUNT(DISTINCT hex) FROM flights WHERE hex <> '') + (SELECT COUNT(DISTINCT reg) FROM flights WHERE hex = '')"),
+                 'new' => $this->n('SELECT COUNT(*) FROM flights f WHERE f.last >= :t AND ' . self::FIRST, array(':t' => $today, ':week' => $this->firstWeek())));
   }
 
   # the last $n hours, oldest first, the empty ones too
@@ -43,16 +44,44 @@ class Statistics extends Flights {
     return 12742 * asin(min(1, sqrt($a)));
   }
 
-  # only positions the aircraft reported exactly or at log-on, from this station's point of view
-  public function farthest($days) {
+  const SECTORS = 36;
+  const FAR = 800;           # km: farther than any aircraft is heard directly, so the position is wrong
+
+  # the farthest aircraft in each direction from the station (sector 0 = north, clockwise), and of all
+  public function coverage($days) {
+    $out = array_fill(0, self::SECTORS, null);
     $best = null;
-    foreach ($this->all('SELECT p.lat, p.lon, p.ts, p.flight_id, f.flight, COALESCE(f.reg, a.reg) AS reg FROM positions p
-                         JOIN flights f ON f.id = p.flight_id LEFT JOIN aircraft a ON a.hex = f.hex WHERE p.ts >= :t',
-                        array(':t' => time() - $days * 86400)) as $r) {
-      $r['km'] = self::km(Config::LAT, Config::LON, $r['lat'], $r['lon']);
-      if (!$best || $r['km'] > $best['km']) { $best = $r; }
+    $step = 360 / self::SECTORS;
+    foreach ($this->all('SELECT p.lat, p.lon, p.flight_id FROM positions p WHERE p.ts >= :t', array(':t' => time() - $days * 86400)) as $r) {
+      $km = self::km(Config::LAT, Config::LON, $r['lat'], $r['lon']);
+      if ($km > self::FAR) { continue; }
+      $dl = deg2rad($r['lon'] - Config::LON); $a = deg2rad(Config::LAT); $b = deg2rad($r['lat']);
+      $way = fmod(rad2deg(atan2(sin($dl) * cos($b), cos($a) * sin($b) - sin($a) * cos($b) * cos($dl))) + 360, 360);
+      $s = (int) floor(fmod($way + $step / 2, 360) / $step);
+      if (!$out[$s] || $km > $out[$s]['km']) { $out[$s] = array('km' => $km, 'id' => $r['flight_id']); }
+      if (!$best || $km > $best['km']) { $best = array('km' => $km, 'flight_id' => $r['flight_id']); }
     }
-    return $best;
+    if ($best) { $best += $this->one($best['flight_id']); }
+    return array('sectors' => $out, 'far' => $best);
+  }
+
+  # the drawing: wedges in a circle of 200 around 0,0, and its rings
+  public static function wedges($sectors) {
+    $max = max(array_map(function ($s) { return $s ? $s['km'] : 0; }, $sectors));
+    if (!$max) { return null; }
+    $ring = 25;
+    foreach (array(50, 100, 200) as $r) { if ($max > 4 * $ring) { $ring = $r; } }
+    $top = $ring * ceil($max / $ring);
+    $w = 360 / count($sectors);
+    $out = array('top' => $top, 'rings' => array(), 'wedges' => array());
+    for ($k = $ring; $k <= $top; $k += $ring) { $out['rings'][] = array('km' => $k, 'r' => round(200 * $k / $top, 1)); }
+    foreach ($sectors as $i => $s) {
+      if (!$s) { continue; }
+      $r = 200 * $s['km'] / $top; $a = deg2rad($i * $w - $w / 2 + 0.6); $b = deg2rad($i * $w + $w / 2 - 0.6);
+      $out['wedges'][] = array('dir' => round($i * $w), 'km' => round($s['km']), 'id' => $s['id'],
+        'd' => sprintf('M0 0L%.1F %.1FA%.1F %.1F 0 0 1 %.1F %.1FZ', $r * sin($a), -$r * cos($a), $r, $r, $r * sin($b), -$r * cos($b)));
+    }
+    return $out;
   }
 
   # the share of the last days spent listening and not, by reason; from the first flight on

@@ -15,3 +15,10 @@
     {{ acarsdec_version }} {{ rtlsdr_blog_commit }} /opt/aerolink
   register: decoders_build
   changed_when: "'already' not in decoders_build.stdout"
+
+# loaded into the decoders by the listening service; without it they run as they are
+- name: Live spectrum
+  command: "{{ aerolink_home }}/scripts/tools/build_spectrum.sh /opt/aerolink/lib"
+  register: spectrum_build
+  changed_when: "'already' not in spectrum_build.stdout"
+  failed_when: false

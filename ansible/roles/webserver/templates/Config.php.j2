@@ -10,6 +10,8 @@ class Config {
   const STATION_USER = '{{ target_user }}';
   # status.json (the listening service) and update.json
   const LIVE_PATH = '{{ live_path }}';
+  # the live spectrum, written twice a second (native/spectrum.c)
+  const SPECTRUM_PATH = '{{ spectrum_path }}';
 
   const LANG = '{{ lang_setting }}';
   const TIMEZONE = '{{ system_timezone.stdout }}';

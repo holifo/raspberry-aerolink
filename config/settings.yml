@@ -37,6 +37,10 @@ acars_ppm: 0
 acars_bias_tee: false
 acars_channels: ""
 
+# live_spectrum: a moving spectrum and waterfall of the whole band on the Live page, for everyone. It
+#                costs a few percent of one processor core; off = only the levels
+live_spectrum: true
+
 # ---- messages --------------------------------------------------------------------------------
 # keep_days:       messages and raw files are deleted after this many days; flights, positions and
 #                  statistics stay

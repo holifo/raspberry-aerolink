@@ -44,12 +44,12 @@
 <div align="center">
 <table>
   <tr>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/live.jpg"><img src="docs/assets/screenshots/live.jpg" width="300" alt="Live"></a><br><sub><b>Live</b>: the signal on every channel</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/live.jpg"><img src="docs/assets/screenshots/live.jpg" width="300" alt="Live"></a><br><sub><b>Live</b>: the spectrum and waterfall as they are now</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/messages.jpg"><img src="docs/assets/screenshots/messages.jpg" width="300" alt="Messages"></a><br><sub><b>Messages</b>: in plain words, with the original under each</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/flight.jpg"><img src="docs/assets/screenshots/flight.jpg" width="300" alt="A flight"></a><br><sub><b>A flight</b>: the aircraft, its track, signal and messages</sub></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/statistics.jpg"><img src="docs/assets/screenshots/statistics.jpg" width="300" alt="Statistics"></a><br><sub><b>Statistics</b>: hours, channels, operators</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/statistics.jpg"><img src="docs/assets/screenshots/statistics.jpg" width="300" alt="Statistics"></a><br><sub><b>Statistics</b>: hours, channels, operators and coverage</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/settings.jpg"><img src="docs/assets/screenshots/settings.jpg" width="300" alt="Settings"></a><br><sub><b>Settings</b>: every setting in the browser, behind a sign-in</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/phone.jpg"><img src="docs/assets/screenshots/phone.jpg" width="300" alt="On a phone"></a><br><sub><b>On a phone</b>: every page fits, light or dark</sub></td>
   </tr>
@@ -101,6 +101,25 @@ the sky. Don't use it for navigation.
 ## What is new
 
 <details open>
+<summary><b>1.2: the station checks itself</b></summary>
+
+- The Live page tells the admin when the gain is too high or too low, measured in the samples, and when
+  nothing has been heard for two hours of listening.
+- A coverage plot: the farthest aircraft heard in each direction.
+- Aircraft the station had never heard before are marked in the flights list.
+- Searching stays fast with years of flights.
+
+</details>
+
+<details>
+<summary><b>1.1: a live spectrum</b></summary>
+
+- A moving spectrum and waterfall of the whole band on the Live page, for VDL2 and for ACARS, with your
+  channels marked.
+
+</details>
+
+<details>
 <summary><b>1.0: the first version</b></summary>
 
 - VDL Mode 2 and classic ACARS at the same time, sharing the receiver with the satellite projects.
@@ -167,10 +186,10 @@ starts again after it; a pass on another RTL-SDR doesn't stop it. See
 **The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light or dark)
 - **Flights:** number, registration, type, operator, signal and a silhouette of the aircraft. Sort by any column, filter by day, kind of aircraft, operator or position, download as CSV.
 - **A flight:** its details, track, signal, messages and the same aircraft's other flights.
-- **Live:** the signal and noise on every channel and its last ten minutes, and the newest messages as they arrive.
+- **Live:** a moving spectrum and waterfall of the band, the signal on every channel, the newest messages as they arrive, and a check of the gain and the antenna.
 - **Messages:** each with a sentence in plain words and the original under it. Formats only the airline can read are shown as they are.
 - **Map:** aircraft pointing the way they fly, exact positions as dots, rough ones as 11 km circles.
-- **Statistics:** messages per hour and channel, operators, the farthest aircraft, listening time.
+- **Statistics:** messages per hour and channel, operators, the coverage in each direction, the farthest aircraft, listening time.
 
 **The Admin panel** (`/admin/settings`, behind a sign-in)
 - **Settings:** every station setting, in sections. **Security:** wrong sign-ins and banned addresses.

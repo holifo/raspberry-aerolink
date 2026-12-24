@@ -30,11 +30,14 @@ class Flights extends \Lib\Model {
                      'messages' => 'f.messages', 'level' => 'f.best_level');
 
   # the day, or every day for a search, or the last hours; and the filters
-  private static function where($f, &$bind) {
+  private function where($f, &$bind) {
     $w = array('1');
     if ($f['q'] !== '') {
-      $w[] = "(f.flight LIKE :q ESCAPE '\\' OR f.reg LIKE :q ESCAPE '\\' OR a.reg LIKE :q ESCAPE '\\' OR f.hex LIKE :q ESCAPE '\\'
-              OR a.type LIKE :q ESCAPE '\\' OR a.model LIKE :q ESCAPE '\\' OR a.operator LIKE :q ESCAPE '\\' OR f.dest LIKE :q ESCAPE '\\')";
+      # what the aircraft database says is looked up once for each aircraft heard, not for every flight:
+      # with years of flights that is the difference between seconds and nothing
+      $w[] = "(f.flight LIKE :q ESCAPE '\\' OR f.reg LIKE :q ESCAPE '\\' OR f.hex LIKE :q ESCAPE '\\' OR f.dest LIKE :q ESCAPE '\\'
+              OR f.hex IN (SELECT q.hex FROM (SELECT DISTINCT hex FROM flights) h CROSS JOIN aircraft q ON q.hex = h.hex
+                           WHERE q.reg LIKE :q ESCAPE '\\' OR q.type LIKE :q ESCAPE '\\' OR q.model LIKE :q ESCAPE '\\' OR q.operator LIKE :q ESCAPE '\\'))";
       $bind[':q'] = self::like($f['q']);
     }
     if ($f['day'] !== '') {
@@ -47,17 +50,30 @@ class Flights extends \Lib\Model {
     # the types of a kind are constants of ours, never what someone typed
     if ($f['ac'] !== '') { $w[] = "a.type IN ('" . implode("','", \Lib\Silhouette::types($f['ac'])) . "')"; }
     if ($f['pos']) { $w[] = 'EXISTS (SELECT 1 FROM positions p WHERE p.flight_id = f.id)'; }
+    if ($f['new']) { $w[] = self::FIRST; $bind[':week'] = $this->firstWeek(); }
     return implode(' AND ', $w);
   }
 
-  # $f: q, day, ac (a kind of Lib\Silhouette), op (operator), pos, sort (of SORT), dir
+  # the aircraft was never heard before this flight. In the station's first week that is nearly all of
+  # them and says nothing, so it doesn't count (:week)
+  const FIRST = "f.hex <> '' AND f.first > :week AND NOT EXISTS (SELECT 1 FROM flights g WHERE g.hex = f.hex AND g.id < f.id)";
+
+  protected function firstWeek() {
+    $r = $this->all('SELECT first FROM flights ORDER BY id LIMIT 1');
+    return ($r ? $r[0]['first'] : time()) + 7 * 86400;
+  }
+
+  # $f: q, day, ac (a kind of Lib\Silhouette), op (operator), pos, new, sort (of SORT), dir
   public function find($f, $limit = self::LIMIT) {
     $bind = array();
-    $w = self::where($f, $bind);
+    $w = $this->where($f, $bind);
     if ($f['op'] !== '') { $w .= ' AND a.operator = :op'; $bind[':op'] = $f['op']; }
     $by = self::SORT[$f['sort']];
-    $rows = $this->all('SELECT ' . self::FIELDS . ' WHERE ' . $w . " ORDER BY ($by IS NULL OR $by = ''), $by COLLATE NOCASE " . ($f['dir'] === 'asc' ? 'ASC' : 'DESC')
-                       . ', f.last DESC LIMIT ' . ($limit + 1), $bind);
+    $way = $f['dir'] === 'asc' ? 'ASC' : 'DESC';
+    # the time is always there and has an index: the newest are found without sorting them all
+    $order = $f['sort'] === 'last' ? "f.last $way" : "($by IS NULL OR $by = ''), $by COLLATE NOCASE $way, f.last DESC";
+    $bind[':week'] = $this->firstWeek();
+    $rows = $this->all('SELECT (' . self::FIRST . ') AS new, ' . self::FIELDS . " WHERE $w ORDER BY $order LIMIT " . ($limit + 1), $bind);
     $this->more = count($rows) > $limit;
     return array_slice($rows, 0, $limit);
   }
@@ -65,7 +81,7 @@ class Flights extends \Lib\Model {
   # the operators among them, for the filter's list
   public function operators($f) {
     $bind = array();
-    $w = self::where($f, $bind);
+    $w = $this->where($f, $bind);
     return array_column($this->all("SELECT DISTINCT a.operator FROM flights f JOIN aircraft a ON a.hex = f.hex WHERE a.operator <> '' AND $w
                                     ORDER BY a.operator COLLATE NOCASE LIMIT 500", $bind), 'operator');
   }

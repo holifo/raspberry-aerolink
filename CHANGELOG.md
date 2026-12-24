@@ -2,6 +2,33 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.2.0 (2026-12-24)
+
+### Added
+- **Reception check** on the Live page, for the admin: it measures the samples and says when the gain is
+  too high (they are cut off) or too low, and when nothing has been heard for two hours of listening, which
+  points to the antenna or its cable. That is also written to the log.
+- **Coverage:** the farthest aircraft heard in each direction in the last 30 days, on the Statistics page.
+- **First time heard:** aircraft the station had never heard before are marked in the flights list, with a
+  filter and today's number in the statistics. It starts after the station's first week.
+
+### Changed
+- **Searching the flights stays fast** with years of data: 25 times faster in a test with 300,000 flights.
+  A search or an earlier day refreshes once a minute instead of every ten seconds.
+- Positions more than 800 km away no longer count as the farthest: no aircraft is heard directly from there.
+
+### Fixed
+- Signing in from the Live page leads back to it.
+- The hours under the messages chart no longer overlap on a phone.
+
+## Raspberry-AeroLink v1.1.0 (2026-12-24)
+
+### Added
+- **A live spectrum and waterfall** on the Live page, for VDL2 and for ACARS: the whole band as it is
+  now, the highest of the last minute, and the last minute below it, with your channels marked. Move
+  over it to read the frequency and level. The dongle is shared with the satellite projects exactly as before.
+  It costs a few percent of one processor core; `live_spectrum` in Admin > Settings switches it off.
+
 ## Raspberry-AeroLink v1.0.0 (2026-12-24)
 
 The first version, checked with recorded and made-up messages but not yet for long on a real station.

@@ -51,6 +51,7 @@ FORM = [
     ('acars_ppm', 'r', 'Its frequency correction', 'PPM of that RTL-SDR.'),
     ('acars_bias_tee', 'r', 'Its bias tee', 'Power an LNA through that antenna\'s cable.'),
     ('acars_channels', 'r', 'ACARS channels', 'Up to 8 in MHz, at most 2 MHz apart, separated by spaces. Empty = the European ones: 131.525 131.550 131.725 131.825.'),
+    ('live_spectrum', 'r', 'Live spectrum', 'A moving spectrum and waterfall on the Live page. It costs a few percent of one processor core.'),
     ('station_id', 'ar', 'Station name in the raw messages', 'Letters, digits, - and _ (empty = none).'),
   ]),
   ('messages', [

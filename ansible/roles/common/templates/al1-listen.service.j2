@@ -6,6 +6,9 @@ Wants=network-online.target
 [Service]
 User={{ target_user }}
 ExecStart={{ aerolink_home }}/scripts/listen.sh
+# /run/aerolink, in memory: the live spectrum
+RuntimeDirectory=aerolink
+RuntimeDirectoryMode=0755
 Restart=always
 RestartSec=5
 Nice=5

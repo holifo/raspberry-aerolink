@@ -28,7 +28,29 @@
     [name, r.track, r.dots, r.text].forEach(function (x) { r.box.appendChild(x); });
     return r;
   }
+  // for the admin only: the server leaves 'check' out for everyone else
+  function checks(list) {
+    var at = document.getElementById('checks'), out = [];
+    list.forEach(function (r) {
+      var c = r.check, name = r.link === 'acars' ? 'ACARS' : 'VDL2';
+      if (!c) { return; }
+      if (c.quiet) { out.push(['bad', name + ': ' + tr('ck_quiet', '{n} h').replace('{n}', Math.floor(c.quiet / 60))]); }
+      if (c.gain === 'high') { out.push(['bad', name + ': ' + tr('ck_high', '{n} %').replace('{n}', c.clipped)]); }
+      if (c.gain === 'low') { out.push(['bad', name + ': ' + tr('ck_low', '')]); }
+      if (c.gain === 'ok' && !c.quiet) { out.push(['ok', name + ': ' + tr('ck_ok', '')]); }
+    });
+    if (at.dataset.now === JSON.stringify(out)) { return; }
+    at.dataset.now = JSON.stringify(out);
+    at.textContent = '';
+    out.forEach(function (o) {
+      var p = el('p', 'check check-' + o[0]);
+      p.appendChild(el('i', 'fas ' + (o[0] === 'ok' ? 'fa-check-circle' : 'fa-exclamation-triangle')));
+      p.appendChild(el('span', '', o[1]));
+      at.appendChild(p);
+    });
+  }
   function draw(d) {
+    checks(d.receivers);
     chips.textContent = '';
     d.receivers.forEach(function (r) {
       var p = el('span', 'st-pill sig-pill st-' + r.state);

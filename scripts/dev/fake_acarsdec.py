@@ -9,7 +9,8 @@ import time
 log = os.environ.get('FAKE_ACARS_LOG')
 if log:
     with open(log, 'a') as f:
-        f.write(json.dumps({'t': time.time(), 'argv': sys.argv[1:]}) + '\n')
+        f.write(json.dumps({'t': time.time(), 'argv': sys.argv[1:],
+                            'preload': os.environ.get('LD_PRELOAD'), 'spectrum': os.environ.get('AL1_SPECTRUM')}) + '\n')
 if os.environ.get('FAKE_ACARS') == 'fails':
     print('ERROR: Failed to open device', file=sys.stderr)
     sys.exit(1)

@@ -209,7 +209,7 @@ class Security {
 
   # where to go after signing in: the messages, a flight, or an admin page of this site
   public static function next($n) {
-    return (is_string($n) && preg_match('#^/(messages(\?[A-Za-z0-9_=&%.-]*)?|flights/show\?id=\d+|admin/(settings|security))$#D', $n))
+    return (is_string($n) && preg_match('#^/(live|messages(\?[A-Za-z0-9_=&%.-]*)?|flights/show\?id=\d+|admin/(settings|security))$#D', $n))
       ? $n : '/messages';
   }
 

@@ -18,12 +18,13 @@
       {% for o in operators %}<option{{ f.op == o ? ' selected' }}>{{ o }}</option>{% endfor %}
     </select>
     <label class="chip tick"><input type="checkbox" name="pos" value="1"{{ f.pos ? ' checked' }}>{{ lang['f_pos'] }}</label>
+    <label class="chip tick"><input type="checkbox" name="new" value="1"{{ f.new ? ' checked' }}>{{ lang['f_new'] }}</label>
     {% set usual = f.sort == 'last' and f.dir == 'desc' %}<input type="hidden" name="sort" value="{{ usual ? '' : f.sort }}"><input type="hidden" name="dir" value="{{ usual ? '' : f.dir }}">
     <noscript><button class="chip">OK</button></noscript>
     {% if filtered %}<a class="chip" href="{{ reset }}">{{ lang['f_clear'] }}</a>{% endif %}
   </form>
 </div>
-<div id="live">
+<div id="live"{% if f.q or f.day %} data-every="60"{% endif %}>
 {% if flights %}
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
   {% for k in types %}{% if silhouette(k) %}<symbol id="ac-{{ k }}" viewBox="0 0 100 100"><path d="{{ silhouette(k) }}"/></symbol>{% endif %}{% endfor %}
@@ -37,7 +38,7 @@
   {% for x in flights %}
   <tr>
     <td class="ac-col">{{ ui.aircraft(x) }}</td>
-    <td class="fl-no"><a href="/flights/show?id={{ x.id }}">{{ x.flight ?: x.reg ?: x.hex }}</a></td>
+    <td class="fl-no"><a href="/flights/show?id={{ x.id }}">{{ x.flight ?: x.reg ?: x.hex }}</a>{% if x.new %} <span class="is-first" title="{{ lang['f_new'] }}">{{ lang['f_new_b'] }}</span>{% endif %}</td>
     <td class="num">{{ x.reg }}</td>
     <td class="hide-s" title="{{ x.model }}">{{ x.type }}</td>
     <td class="op">{{ x.operator }}</td>

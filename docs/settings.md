@@ -16,6 +16,7 @@ Your values are kept in `config/settings.local.yml`, over the defaults in `confi
 | `gain` | 40 | dB, 0 to 49.6. Lower it near an airport or a strong transmitter. |
 | `ppm` | 0 | Frequency correction. |
 | `bias_tee` | off | Powers an LNA through the antenna cable. |
+| `live_spectrum` | on | The moving spectrum and waterfall on the Live page, for both receivers. It costs a few percent of one processor core. |
 | `channels` | empty | Up to 8, in MHz, at most 0.8 MHz apart. Empty: 136.675 136.725 136.775 136.825 136.850 136.875 136.900 136.975. In North America try `136.650 136.700 136.800 136.975`. |
 
 ### A second RTL-SDR for classic ACARS

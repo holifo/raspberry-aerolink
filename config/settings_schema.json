@@ -168,6 +168,9 @@
     },
     "messages_public": {
       "type": "boolean"
+    },
+    "live_spectrum": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -195,6 +198,7 @@
     "lock_admin_page",
     "log_level",
     "longitude",
+    "live_spectrum",
     "messages_public",
     "ppm",
     "sdr_device",

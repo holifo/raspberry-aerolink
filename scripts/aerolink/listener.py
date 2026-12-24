@@ -34,6 +34,7 @@ QUEUE_MAX = 20000            # messages kept in memory while the database can't 
 LOOK_AGAIN = 600             # for a second dongle that isn't there
 SIGNAL_FOR = 600             # seconds of signal levels the live page shows
 SIGNAL_MAX = 60              # points a channel
+CRASHES = (signal.SIGSEGV, signal.SIGBUS, signal.SIGILL, signal.SIGFPE, signal.SIGABRT)
 
 
 def channels(text, default=CHANNELS, lo=136000000, hi=137000000, width=2 * REACH - 200000):
@@ -99,6 +100,8 @@ class Receiver:
         self.proc_error = ''
         self.state, self.reason, self.until, self.since = 'starting', '', None, time.time()
         self.failures, self.retry_at, self.started = 0, 0, 0
+        self.spectrum = True         # until the decoder crashes with it
+        self.quiet, self.stepped = 0, None      # seconds of listening since something was heard
 
     def set_state(self, state, reason='', until=None):
         if (state, reason, until) == (self.state, self.reason, self.until):
@@ -112,7 +115,20 @@ class Receiver:
 
     def status(self):
         return {'link': self.link, 'state': self.state, 'reason': self.reason, 'until': self.until, 'since': int(self.since),
-                'serial': self.dongle['serial'] if self.dongle else None, 'channels': self.chans}
+                'serial': self.dongle['serial'] if self.dongle else None, 'channels': self.chans, 'quiet': int(self.quiet)}
+
+    def heard(self):
+        self.quiet = 0
+
+    def count_quiet(self):
+        """Pauses for passes don't count: only time spent listening says something about the antenna."""
+        now, before = time.monotonic(), self.stepped
+        self.stepped = now if self.state == 'listening' else None
+        if before is None or self.stepped is None:
+            return
+        old, self.quiet = self.quiet, self.quiet + now - before
+        if old < self.owner.quiet_warn <= self.quiet:
+            self.owner.log('%s has heard nothing for %d minutes of listening: check the antenna, its cable and the gain' % (self.link.upper(), self.quiet / 60), 'WARN')
 
     def find(self):
         """The dongle to use, among the ones the other receiver doesn't have."""
@@ -122,13 +138,21 @@ class Receiver:
         free = [d for d in dongles.devices() if d['index'] not in taken and d['serial'] not in named]
         return sharing.choose_dongle(self.want, free, self.owner.shared)
 
+    def env(self):
+        """The live spectrum is a library loaded into the decoder (native/spectrum.c): the decoder still
+        opens and closes the dongle itself, so holds, pauses and passes work as without it."""
+        o = self.owner
+        if not (self.spectrum and o.spectrum_lib and o.run_dir and os.path.isfile(o.spectrum_lib)):
+            return None
+        return dict(os.environ, LD_PRELOAD=o.spectrum_lib, AL1_SPECTRUM=os.path.join(o.run_dir, 'spectrum-%s.bin' % self.link))
+
     def begin(self):
         self.proc_error = ''
         try:
             self.proc = subprocess.Popen(
                 [self.command, '--rtlsdr', str(self.dongle['index'])] + self.options,
                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                text=True, errors='replace', bufsize=1)
+                text=True, errors='replace', bufsize=1, env=self.env())
         except OSError as e:
             self.failed('%s: %s' % (self.command, e.strerror))
             return
@@ -177,6 +201,9 @@ class Receiver:
             self.err_thread.join(1)
             if time.monotonic() - self.started > 60:
                 self.failures = 0
+            if self.env() and -p.returncode in CRASHES:
+                self.spectrum = False
+                self.owner.log('%s crashed (%s): it goes on without the live spectrum' % (self.name, p.returncode), 'WARN')
             # Raspberry-SatWX may have ended it for a pass: that is a pause, not a fault
             if self.decide().listen:
                 self.failed(self.proc_error or '%s ended (%s)' % (self.name, p.returncode))
@@ -252,6 +279,10 @@ class Listener:
         self.scale = float(env.get('BACKOFF_SCALE', 1))
         self.keep_days = int(env.get('KEEP_DAYS') or 30)
         self.downlink_conf = env.get('DOWNLINK_CONF') or home / '.raspberry-downlink.conf'
+        self.quiet_warn = float(env.get('QUIET_WARN', 7200))
+        # systemd's /run/aerolink: in memory, because the spectrum is written twice a second
+        self.run_dir = env.get('RUNTIME_DIRECTORY', '')
+        self.spectrum_lib = '' if env.get('LIVE_SPECTRUM') == 'false' else env.get('SPECTRUM_LIB') or '/opt/aerolink/lib/al1-spectrum.so'
         self.receivers = [self._vdl2(env)]
         if env.get('ACARS_SDR_DEVICE', '').lower() != 'off':
             self.receivers.append(self._acars(env))
@@ -387,6 +418,9 @@ class Listener:
             if level:
                 self.levels.setdefault(level[0], collections.deque(maxlen=500)).append((round(time.time(), 1),) + level[1:])
                 self.levels_new = True
+                for r in self.receivers:
+                    if (r.link == 'acars') == (level[0] < 135000000):
+                        r.heard()
             m = parse_line(line)
             if m:
                 if m.kind != 'link':
@@ -462,6 +496,7 @@ class Listener:
         self.take_lines()
         for r in self.receivers:
             r.step()
+            r.count_quiet()
 
     def run(self):
         for s in (signal.SIGTERM, signal.SIGINT):

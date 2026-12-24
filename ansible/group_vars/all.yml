@@ -4,6 +4,7 @@ db_file: "{{ aerolink_home }}/db/panel.db"
 web_home: "/var/www/aerolink"
 output_root: /srv/aerolink
 live_path: "{{ output_root }}/live"
+spectrum_path: /run/aerolink            # the unit's RuntimeDirectory
 raw_path: "{{ output_root }}/raw"
 log_file: "/var/log/raspberry-aerolink/output.log"
 

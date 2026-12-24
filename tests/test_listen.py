@@ -1,4 +1,4 @@
-import gzip, json, os, signal, sqlite3, subprocess, sys, tempfile, time, unittest
+import gzip, json, os, shutil, signal, sqlite3, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -193,6 +193,55 @@ class Service(unittest.TestCase):
         c = sqlite3.connect(self.d / 'a.db')
         self.assertTrue(wait(lambda: c.execute('SELECT 1 FROM pauses WHERE reason = "meteor" AND end IS NOT NULL').fetchone()))
         c.close()
+
+    def spectrum(self):
+        """What the service needs for the live spectrum: a library (this one does nothing) and /run/aerolink."""
+        (self.d / 'run').mkdir()
+        lib = self.d / 'al1-spectrum.so'
+        subprocess.run(['gcc', '-shared', '-o', lib, '-x', 'c', '/dev/null'], check=True)
+        return {'SPECTRUM_LIB': str(lib), 'RUNTIME_DIRECTORY': str(self.d / 'run')}
+
+    @unittest.skipUnless(shutil.which('gcc'), 'gcc')
+    def test_the_spectrum_goes_into_the_decoder_and_a_pass_still_ends_it_at_once(self):
+        env = self.spectrum()
+        self.start(**env)
+        pid = wait(self.holds)[0]
+        a = wait(self.starts)[0]
+        self.assertEqual((a['preload'], a['spectrum']), (env['SPECTRUM_LIB'], str(self.d / 'run/spectrum-vdl2.bin')))
+        self.live(time.time() + 600)
+        self.assertTrue(wait(lambda: not alive(pid), 2.5))
+        self.assertTrue(wait(lambda: self.status().get('state') == 'paused' and not self.holds()))
+
+    @unittest.skipUnless(shutil.which('gcc'), 'gcc')
+    def test_no_spectrum_when_it_is_off_or_not_built(self):
+        env = self.spectrum()
+        self.start(LIVE_SPECTRUM='false', **env)
+        self.assertEqual([wait(self.starts)[0][k] for k in ('preload', 'spectrum')], [None, None])
+        self.p.terminate(); self.p.wait()
+        (self.d / 'starts').unlink()
+        env['SPECTRUM_LIB'] = '/nonexistent/x.so'
+        self.start(**env)
+        self.assertEqual([wait(self.starts)[0][k] for k in ('preload', 'spectrum')], [None, None])
+
+    @unittest.skipUnless(shutil.which('gcc'), 'gcc')
+    def test_a_decoder_that_crashes_goes_on_without_the_spectrum(self):
+        self.start('crash', BACKOFF_SCALE='0.02', **self.spectrum())
+        self.assertTrue(wait(lambda: self.count() > 0))
+        self.assertEqual([bool(a['spectrum']) for a in self.starts()], [True, False])
+        self.assertIn('without the live spectrum', (self.d / 'log').read_text())
+
+    def test_it_counts_how_long_it_hears_nothing(self):
+        self.start('silent', QUIET_WARN='1')
+        q = lambda: self.status()['receivers'][0]['quiet'] if self.status() else 0
+        self.assertTrue(wait(lambda: q() >= 2, 12))
+        self.assertEqual((self.d / 'log').read_text().count('has heard nothing'), 1)
+
+    def test_hearing_something_starts_the_count_again(self):
+        self.start(QUIET_WARN='1')
+        self.assertTrue(wait(lambda: self.count() > 3))
+        time.sleep(2.5)
+        self.assertEqual(self.status()['receivers'][0]['quiet'], 0)
+        self.assertNotIn('has heard nothing', (self.d / 'log').read_text())
 
     def test_a_stubborn_decoder_is_killed(self):
         self.start('stubborn')

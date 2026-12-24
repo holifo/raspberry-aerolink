@@ -17,7 +17,24 @@ class LiveController extends \Lib\Controller {
       'messages' => $read ? array_slice($this->loadModel('Messages')->newest('', '', 0), 0, self::NEWEST) : null));
   }
 
+  # the spectra since the rows the page has: ?vdl2=SEQ&acars=SEQ
+  public function spectrumAction($args) {
+    $out = array();
+    foreach (array('vdl2', 'acars') as $link) {
+      $after = self::text($args, $link);
+      $s = Station::spectrum($link, ctype_digit($after) ? (int) $after : 0);
+      if ($s) { $out[] = $s; }
+    }
+    self::json(array('spectra' => $out));
+  }
+
   public function dataAction($args) {
-    self::json(array('now' => time(), 'receivers' => Station::receivers(), 'channels' => Station::signal()));
+    $receivers = Station::receivers();
+    if (Security::isAdmin()) {
+      header('Cache-Control: no-store');
+      $checks = Station::checks();
+      foreach ($receivers as $k => $r) { $receivers[$k]['check'] = $checks[$r['link']] ?? array('gain' => '', 'clipped' => null, 'quiet' => 0); }
+    }
+    self::json(array('now' => time(), 'receivers' => $receivers, 'channels' => Station::signal()));
   }
 }
