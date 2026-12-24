@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block body %}
+<div class="page-head">
+  <h1 class="page-title">{{ lang['nav_live'] }}</h1>
+  <div class="chips" id="receivers"></div>
+</div>
+<section class="panel"><h2>{{ lang['lv_signal'] }}</h2>
+  <div class="sig" id="signal"><p class="dim">{{ lang['lv_wait'] }}</p></div>
+  <p class="note">{{ lang['lv_hint'] }}</p>
+</section>
+<section class="panel"><h2>{{ lang['lv_newest'] }}</h2>
+{% if messages is null %}
+  <div class="locked"><i class="fas fa-lock" aria-hidden="true"></i><p>{{ lang['lv_signin'] }}</p>
+  <a class="btn btn-primary btn-sm" href="/admin/login?next=%2Flive">{{ lang['login_submit'] }}</a></div>
+{% else %}<div id="live" data-every="4">{% if messages %}{{ ui.messages(messages, lang, true, true) }}{% else %}<div class="empty">{{ lang['m_none'] }}</div>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}
+{% block js_includes %}
+<script src="{{ asset('/assets/js/signal.js') }}"></script>
+{% if messages is not null %}<script src="{{ asset('/assets/js/live.js') }}"></script>{% endif %}{% endblock %}

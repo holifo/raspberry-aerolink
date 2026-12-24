@@ -1,0 +1,53 @@
+---
+- name: Folders
+  become: yes
+  file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ target_user }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    # shared with Raspberry-SatWX and Raspberry-Downlink on the same Pi (docs/sharing.md)
+    - { path: "/home/{{ target_user }}/.ground-station", group: "{{ target_user }}", mode: "0755" }
+    - { path: "/home/{{ target_user }}/.ground-station/holds", group: "{{ target_user }}", mode: "0755" }
+    - { path: "{{ output_root }}", group: www-data, mode: "0755" }
+    - { path: "{{ live_path }}", group: www-data, mode: "0755" }
+    # the raw messages: not for the web server
+    - { path: "{{ raw_path }}", group: "{{ target_user }}", mode: "0700" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Database
+  shell: "/usr/bin/sqlite3 -cmd '.timeout 10000' {{ db_file }} < {{ aerolink_home }}/db_migrations/00_schema.sql"
+  changed_when: false
+
+- name: Cron jobs
+  cron:
+    name: "Raspberry-AeroLink: {{ item.name }}"
+    job: "{{ item.job }}"
+    minute: "{{ item.minute }}"
+    hour: "{{ item.hour }}"
+    day: "{{ item.day | default(omit) }}"
+  loop:
+    - { name: check for a newer version daily, minute: "23", hour: "4", job: "{{ aerolink_home }}/scripts/update_check.sh >/dev/null 2>&1" }
+    - { name: aircraft database monthly, minute: "11", hour: "5", day: "6", job: "{{ aerolink_home }}/scripts/aircraft_update.sh >/dev/null 2>&1" }
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Listening service
+  become: yes
+  template:
+    src: al1-listen.service.j2
+    dest: /etc/systemd/system/al1-listen.service
+    owner: root
+    group: root
+    mode: 0644
+
+# started by install_and_upgrade.sh at the end, when the web panel is in place too
+- name: Listening service enabled
+  become: yes
+  systemd:
+    name: al1-listen
+    enabled: yes
+    daemon_reload: yes

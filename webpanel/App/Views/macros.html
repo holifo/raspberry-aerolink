@@ -1,0 +1,26 @@
+{# how long ago; "now" within two minutes #}
+{% macro ago(ts, now, lang) %}{% set s = max(0, now - ts) %}<span class="{{ s < 120 ? 'now' }}" title="{{ ts|date(constant('Config\\Config::DATETIME_FORMAT')) }}">{% if s < 60 %}{{ lang['ago_s']|replace({'{n}': s}) }}{% elseif s < 3600 %}{{ lang['ago_m']|replace({'{n}': (s / 60)|round(0, 'floor')}) }}{% elseif s < 86400 %}{{ lang['ago_h']|replace({'{n}': (s / 3600)|round(0, 'floor')}) }}{% else %}{{ ts|date(constant('Config\\Config::DATETIME_FORMAT')) }}{% endif %}</span>{% endmacro %}
+{# an aircraft from above, from the page's own <symbol>s, or drawn here with alone #}
+{% macro aircraft(f, alone) %}{% if silhouette(f.type) %}<svg class="ac" viewBox="0 0 100 100" role="img"><title>{{ f.model ?: f.type }}</title>{% if alone %}<path d="{{ silhouette(f.type) }}"/>{% else %}<use href="#ac-{{ f.type }}"/>{% endif %}</svg>{% endif %}{% endmacro %}
+{% macro level(db) %}{% if db is not null %}<span class="lvl"><i aria-hidden="true" style="--w: {{ max(4, min(100, (db + 50) * 2.5))|round }}%"></i><span class="num">{{ db|round }} dB</span></span>{% endif %}{% endmacro %}
+{% macro messages(list, lang, whose, radio) %}
+  {% for m in list %}{% set r = readable(m) %}
+  <article class="msg" data-id="{{ m.id }}">
+    <i class="fas fa-{{ r.icon }} msg-icon" aria-hidden="true"></i>
+    <div class="msg-body">
+      <div class="msg-head">
+        {% if whose %}<a href="/flights/show?id={{ m.flight_id }}">{{ m.flight ?: m.reg ?: m.hex }}</a>{% endif %}
+        <span>{{ m.direction == 'up' ? lang['m_up'] : lang['m_down'] }}</span>
+        <span class="num">{{ m.ts|date(constant('Config\\Config::DATETIME_FORMAT')) }}</span>
+        {% if radio %}<span class="num">{{ m.level|round }} dB</span>{% endif %}
+      </div>
+      {% for line in r.say %}<p class="msg-say">{{ line }}</p>{% endfor %}
+      {% if r.facts %}<div class="msg-facts">{% for f in r.facts %}<span>{{ f[0] }} <b>{{ f[1] }}</b></span>{% endfor %}</div>{% endif %}
+      <details{{ r.own ? ' open' }}><summary>{{ lang['rd_orig'] }}</summary>
+        <pre>{{ m.text }}</pre>
+        <div class="msg-radio num"><span>{{ m.freq < 135000000 ? 'ACARS' : 'VDL2' }}{{ m.kind != 'cpdlc' and m.kind != 'data' and m.label ? ' ' ~ m.label }}</span><span>{{ (m.freq / 1000000)|number_format(3, '.', '') }} MHz</span><span>{{ m.level|round }} dB</span></div>
+      </details>
+    </div>
+  </article>
+  {% endfor %}
+{% endmacro %}

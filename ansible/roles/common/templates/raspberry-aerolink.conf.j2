@@ -1,0 +1,28 @@
+# Written by the install and by Admin > Settings from config/settings.yml and settings.local.yml
+TARGET_USER={{ target_user }}
+AEROLINK_HOME={{ aerolink_home }}
+AEROLINK_LOG={{ log_file }}
+DB_FILE={{ db_file }}
+WEB_HOME={{ web_home }}
+LIVE_PATH={{ live_path }}
+RAW_PATH={{ raw_path }}
+LOG_LEVEL={{ log_level }}
+
+SDR_DEVICE={{ sdr_device|string|quote }}
+GAIN={{ gain }}
+PPM={{ ppm }}
+BIAS_TEE={{ bias_tee|lower }}
+CHANNELS={{ channels|string|quote }}
+STATION_ID={{ station_id|string|quote }}
+ACARS_SDR_DEVICE={{ acars_sdr_device|string|quote }}
+ACARS_GAIN={{ acars_gain }}
+ACARS_PPM={{ acars_ppm }}
+ACARS_BIAS_TEE={{ acars_bias_tee|lower }}
+ACARS_CHANNELS={{ acars_channels|string|quote }}
+KEEP_DAYS={{ keep_days }}
+
+UPDATE_CHECK={{ update_check|lower }}
+WEB_SERVER_NAME={{ web_server_name|string|quote }}
+WEBPANEL_PORT={{ web_port }}
+WEBPANEL_TLS_PORT={{ web_tls_port }}
+ENABLE_NON_TLS={{ enable_non_tls|lower }}

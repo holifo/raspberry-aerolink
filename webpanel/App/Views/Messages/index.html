@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block body %}
+<div class="page-head">
+  <h1 class="page-title">{{ lang['nav_messages'] }}{% if not constant('Config\\Config::MESSAGES_PUBLIC') %}<small><i class="fas fa-lock" aria-hidden="true"></i> {{ lang['m_private'] }}</small>{% endif %}</h1>
+  <form class="tools" method="get" action="/messages" role="search">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <input class="form-control form-control-sm" type="search" name="q" value="{{ q }}" maxlength="80" placeholder="{{ lang['m_search'] }}" aria-label="{{ lang['m_search'] }}">
+  </form>
+</div>
+<div class="chips" style="margin-bottom: 12px">
+  <a class="chip {{ kind ? '' : 'is-on' }}" href="/messages{{ q ? '?q=' ~ q|url_encode }}">{{ lang['m_all'] }}</a>
+  {% for k in kinds %}<a class="chip {{ kind == k ? 'is-on' }}" href="/messages?kind={{ k }}{{ q ? '&q=' ~ q|url_encode }}">{{ lang['k_' ~ k] }}</a>{% endfor %}
+</div>
+<div class="panel" id="live">{% if messages %}{{ ui.messages(messages, lang, true) }}{% else %}<div class="empty">{{ lang['m_none'] }}</div>{% endif %}</div>
+{% endblock %}
+{% block js_includes %}<script src="{{ asset('/assets/js/live.js') }}"></script>{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block stylesheets %}
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">
+{% endblock %}
+
+{% block body %}
+  {% include('Admin/nav.html') %}
+  {% set datetime_format = constant('Config\\Config::DATETIME_FORMAT') %}
+  {# Admin > Security: AdminController::securityAction, Lib\Security #}
+  {% if result %}
+    <div class="alert {{ result == 'unban' ? 'alert-success' : 'alert-danger' }} alert-dismissible fade show" role="alert">
+      {{ result == 'unban' ? lang['sec_r_unban'] : lang['sec_r_fail'] }}
+      <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    </div>
+  {% endif %}
+
+  <p class="set-intro">{{ (lang['sec_intro'])|replace({'{max}': max, '{min}': window, '{steps}': steps|join(' → ')}) }}</p>
+
+  <section class="set-sec rx-sec">
+    <div class="rx-kpis">
+      <div class="rx-kpi"><span class="rx-k">{{ lang['sec_active'] }}</span><b>{{ bans|filter(b => b.until > now)|length }}</b></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['sec_fails_day'] }}</span><b>{{ fails_day }}</b></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['sec_you'] }}</span><b class="sec-ip">{{ me }}</b><small>{{ me_lan ? lang['an_home_net'] : lang['an_internet'] }}</small></div>
+      <div class="rx-kpi"><span class="rx-k">HTTPS</span><b>{{ hsts ? '✓' : '✗' }}</b><small>{{ hsts ? lang['sec_hsts_on'] : lang['sec_hsts_off'] }}</small></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['nav_messages'] }}</span><b>{{ constant('Config\\Config::MESSAGES_PUBLIC') ? lang['sec_public'] : lang['sec_signed'] }}</b><small>messages_public</small></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['sec_tunnel'] }}</span>
+        {% if tunnel.mode == 'off' %}<b>{{ lang['sec_tunnel_off'] }}</b><small>{{ lang['sec_tunnel_off_hint'] }}</small>
+        {% elseif tunnel.running and tunnel.connections > 0 %}<b>✓ {{ tunnel.mode == 'quick' ? lang['sec_tunnel_quick'] : lang['sec_tunnel_named'] }}</b><small>{% if tunnel.host %}<a href="https://{{ tunnel.host }}/" rel="noopener" target="_blank">{{ tunnel.host }}</a> · {% endif %}{{ lang['sec_tunnel_conn']|replace({'{n}': tunnel.connections}) }}</small>
+        {% else %}<b>✗</b><small>{{ tunnel.running ? lang['sec_tunnel_wait'] : lang['sec_tunnel_down'] }}</small>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  {% for link, why in fault.faults %}<div class="alert alert-warning">{{ lang['st_fault'] }}, {{ link }}: {{ why == 'no_dongle' ? lang['st_no_dongle'] : why }}</div>{% endfor %}
+  {% if not ready %}
+    <div class="alert alert-warning">{{ lang['sec_no_table'] }}</div>
+  {% else %}
+  <div class="an-grid">
+    <section class="set-sec rx-sec">
+      <h2>{{ lang['sec_bans'] }}</h2>
+      {% if bans %}
+      <table class="rx-table an-table sec-table">
+        <thead><tr><th>{{ lang['sec_addr'] }}</th><th>{{ lang['sec_until'] }}</th><th>{{ lang['sec_strikes'] }}</th><th></th></tr></thead>
+        <tbody>
+        {% for b in bans %}
+          <tr class="{{ b.until > now ? 'is-on' : 'is-off' }}">
+            <td class="an-name">{{ b.ip }} <small>{{ b.country == 'LAN' ? lang['an_home_net'] : b.country }}</small></td>
+            <td>{{ b.until > now ? b.until|date(datetime_format) : lang['sec_ended'] }}</td>
+            <td>{{ b.strikes }}</td>
+            <td>{% if b.until > now %}
+              <form method="post" action="/admin/security" class="sec-unban">
+                <input type="hidden" name="al1_csrf" value="{{ csrf_token }}">
+                <input type="hidden" name="act" value="unban">
+                <input type="hidden" name="ip" value="{{ b.ip }}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">{{ lang['sec_unban'] }}</button>
+              </form>
+            {% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="rx-note">{{ lang['sec_no_bans'] }}</p>{% endif %}
+    </section>
+
+    <section class="set-sec rx-sec">
+      <h2>{{ lang['sec_fails'] }}</h2>
+      {% if fails %}
+      <table class="rx-table an-table sec-table">
+        <thead><tr><th>{{ lang['sec_time'] }}</th><th>{{ lang['sec_addr'] }}</th><th>{{ lang['login_user'] }}</th></tr></thead>
+        <tbody>
+        {% for f in fails %}
+          <tr><td>{{ f.ts|date(datetime_format) }}</td>
+              <td class="an-name">{{ f.ip }}</td>
+              <td class="an-name">{{ f.user }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="rx-note">{{ lang['sec_no_fails'] }}</p>{% endif %}
+      <p class="rx-note">{{ lang['sec_kept'] }}</p>
+    </section>
+  </div>
+  {% endif %}
+{% endblock %}

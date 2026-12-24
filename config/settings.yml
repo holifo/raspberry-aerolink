@@ -1,0 +1,73 @@
+---
+# Raspberry-AeroLink's settings. The install asks for the ones that differ from station to station
+# and keeps the answers in config/settings.local.yml (not in git), which wins over this file.
+
+# ---- the station --------------------------------------------------------------------------
+latitude: 37.98381
+longitude: 23.727539
+altitude: 100.0
+station_title: 'My aircraft station'
+# the web panel's language for visitors who haven't picked one: en, de, fr, it, es, gr, cn, hi, ar
+lang_setting: en
+
+# ---- the receiver --------------------------------------------------------------------------
+# sdr_device: the RTL-SDR's serial number. Empty: Raspberry-SatWX's Meteor dongle when it is on
+#             this Pi (AeroLink steps aside for its passes), else the first one no other project uses
+# gain:       dB, 0-49.6
+# ppm:        frequency correction of the RTL-SDR
+# bias_tee:   power an LNA through the antenna cable
+# channels:   up to 8 VDL2 channels in MHz, at most 0.8 MHz apart; empty = the European ones
+#             (136.675 136.725 136.775 136.825 136.850 136.875 136.900 136.975)
+# station_id: a name written into the raw messages (letters, digits, - and _); empty = none
+sdr_device: ""
+gain: 40
+ppm: 0
+bias_tee: false
+channels: ""
+station_id: ""
+
+# A second RTL-SDR can receive classic ACARS (131 MHz) at the same time, with settings of its own.
+# acars_sdr_device: its serial number; empty = the first RTL-SDR that is free, if there is one;
+#                   off = none. Never Raspberry-SatWX's
+# acars_channels:   up to 8 in MHz, at most 2 MHz apart; empty = the European ones
+#                   (131.525 131.550 131.725 131.825)
+acars_sdr_device: ""
+acars_gain: 40
+acars_ppm: 0
+acars_bias_tee: false
+acars_channels: ""
+
+# ---- messages --------------------------------------------------------------------------------
+# keep_days:       messages and raw files are deleted after this many days; flights, positions and
+#                  statistics stay
+# messages_public: let everyone read the messages' text. Off: only after signing in to Admin.
+#                  Many countries have rules about passing on radio messages not meant for you.
+keep_days: 30
+messages_public: false
+
+# ---- web panel -------------------------------------------------------------------------------
+web_server_name: localhost
+enable_non_tls: true
+web_port: 80
+enable_tls: false
+web_tls_port: 443
+# HTTPS with a free Let's Encrypt certificate through DuckDNS (docs/settings.md)
+tls_auto: false
+letsencrypt_email: ""
+duckdns_token: ""
+tls_public_port: 0
+# Cloudflare Tunnel: off, quick or named (docs/settings.md)
+cloudflare_tunnel: "off"
+cloudflare_token: ""
+cloudflare_hostname: ""
+lock_admin_page: true
+admin_username: 'admin'
+# asked for by the install; nobody can sign in while it is empty
+admin_password: ''
+web_datetime_format: 'd/m/Y H:i:s'
+
+# ---- housekeeping ----------------------------------------------------------------------------
+# update_check: look for a newer version on GitHub once a day (nothing is installed by itself)
+update_check: true
+log_level: INFO
+...

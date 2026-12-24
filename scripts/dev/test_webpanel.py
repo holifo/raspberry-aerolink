@@ -1,0 +1,383 @@
+#!/usr/bin/env python3
+"""Serve the web panel with sample data and check it (development machine, not the Pi).
+
+  scripts/dev/test_webpanel.sh [-o DIR] [-k] [--no-shots]
+    -o DIR      where the screenshots go (default ./webpanel-test-output)
+    -k          keep serving after the checks, until Ctrl+C
+    --no-shots  only the checks
+
+Needs php (sqlite3, mbstring, intl), composer, npm, python3 with PyYAML and Jinja2, and for the
+screenshots Chrome or Chromium. Exit 1 when a check fails."""
+import argparse
+import csv
+import getpass
+import http.client
+import io
+import json
+import os
+import random
+import re
+import shutil
+import socket
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+from dataclasses import replace
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(REPO / 'scripts'), str(REPO / 'scripts/tools')]
+import render_config                               # noqa: E402
+import settings                                    # noqa: E402
+from aerolink.parse import parse_line              # noqa: E402
+from aerolink.store import Store                   # noqa: E402
+
+CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'al1-webtest'
+LIBS = {
+    'https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/css/bootstrap.min.css': 'bootstrap/dist/css/bootstrap.min.css',
+    'https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js': 'bootstrap/dist/js/bootstrap.bundle.min.js',
+    'https://use.fontawesome.com/releases/v5.7.0/css/all.css': '@fortawesome/fontawesome-free/css/all.css',
+    'https://code.jquery.com/jquery-3.5.1.slim.min.js': 'jquery/dist/jquery.slim.min.js',
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css': 'leaflet/dist/leaflet.css',
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js': 'leaflet/dist/leaflet.js',
+}
+PUBLIC = ['/', '/flights', '/flights?q=aegean', '/flights?day={day}', '/flights/show?id=1', '/flights/show?id=2', '/map',
+          '/statistics', '/about', '/live', '/admin/login']
+PUBLIC_DATA = ['/flights/data', '/flights/data?q=A3', '/flights/status', '/map/data?hours=24', '/live/data']
+PRIVATE = ['/messages', '/messages?kind=cpdlc', '/admin/settings', '/admin/security']
+LANGS = ['en', 'de', 'fr', 'it', 'es', 'gr', 'cn', 'hi', 'ar']
+SECRET = 'SECRETTEXT'
+failures = []
+
+
+def check(ok, what):
+    print(('  ok    ' if ok else '  FAIL  ') + what)
+    if not ok:
+        failures.append(what)
+
+
+def seed(work):
+    fix = REPO / 'tests/fixtures'
+    msg = {n: parse_line((fix / (n + '.json')).read_text()) for n in ('acars', 'xid', 'adsc', 'cpdlc', 'acars_up', 'poa')}
+    rnd, now = random.Random(4), int(time.time())
+    s = Store(work / 'panel.db')
+    kinds = [('4691A2', 'SX-DVG', 'A320', 'AIRBUS A-320', 'Aegean Airlines', 'A30123'),
+             ('4007F0', 'G-EZBZ', 'A319', 'AIRBUS A-319', 'easyJet', 'U28871'),
+             ('3C6589', 'D-AIPA', 'A320', 'AIRBUS A-320', 'Lufthansa', 'LH1702'),
+             ('4B1900', 'TC-JVB', 'B738', 'BOEING 737-800', 'Turkish Airlines', 'TK0845'),
+             ('738065', '4X-EKA', 'B738', 'BOEING 737-800', 'El Al', 'LY0541'),
+             ('896180', 'A6-EPA', 'B77W', 'BOEING 777-300ER', 'Emirates', 'EK0105'),
+             ('4CA2D1', 'EI-DWL', 'B738', 'BOEING 737-800', 'Ryanair', None)]
+    s.db.executemany('INSERT INTO aircraft (hex, reg, type, model, operator) VALUES (?,?,?,?,?)', [k[:5] for k in kinds])
+    at = []
+    for d in range(8):
+        for hex_, reg, _, _, _, no in kinds:
+            t = now - d * 86400 - rnd.randrange(60, 40000 if d else 14000)
+            for i in range(rnd.randrange(3, 14)):
+                base = rnd.choice(list(msg.values()))
+                m = replace(base, hex=hex_, reg=reg, flight=no, ts=t + i * 150, level=rnd.uniform(-42, -14),
+                            freq=base.freq if base.hex is None else rnd.choice([136975000, 136975000, 136875000, 136725000]))
+                if base.kind == 'acars':
+                    m = replace(m, text=SECRET + ' <b>x</b> ' + base.text)
+                if base.lat is not None:
+                    m = replace(m, lat=round(37.9 + rnd.uniform(-2.5, 2.5), 1 if base.coarse else 4),
+                                lon=round(23.7 + rnd.uniform(-3, 3), 1 if base.coarse else 4))
+                if m.ts < now:
+                    at.append(m)
+    for m in sorted(at, key=lambda m: m.ts):
+        s.add(m)
+    # a track with a direction, for the map's aircraft
+    fid = s.db.execute("SELECT id FROM flights WHERE hex = '896180' ORDER BY last DESC LIMIT 1").fetchone()[0]
+    s.db.execute('DELETE FROM positions WHERE flight_id = ?', (fid,))
+    s.db.executemany('INSERT INTO positions (flight_id, ts, lat, lon, alt, coarse) VALUES (?,?,?,?,?,0)',
+                     [(fid, now - 900 + 300 * i, 36.4 + .35 * i, 29.8 - .7 * i, 37000) for i in range(3)])
+    for i, (a, b, why) in enumerate([(90000, 89000, 'meteor'), (60000, 59100, 'meteor'), (30000, 29700, 'scan'), (200000, 196000, 'fault')]):
+        s.resume(s.pause(now - a, why), now - b)
+    s.close()
+    (work / 'live').mkdir()
+    (work / 'live/status.json').write_text(json.dumps({
+        'state': 'listening', 'reason': '', 'until': None, 'since': now - 4000, 'serial': '777', 'last_message': now - 12,
+        'pid': 1, 'updated': now + 86400, 'channels': [136975000], 'receivers': [
+            {'link': 'vdl2', 'state': 'listening', 'reason': '', 'until': None, 'since': now, 'serial': '777', 'channels': []},
+            {'link': 'acars', 'state': 'fault', 'reason': '/home/pi/secret/acarsdec: gone', 'until': None, 'since': now, 'serial': '888', 'channels': []}]}))
+    def sig(f, link, lo, hi, noise, n):
+        r = [[now - 580 * (n - i) / n, round(rnd.uniform(lo, hi), 1)] for i in range(n)]
+        return {'freq': f, 'link': link, 'n': n, 'ts': r[-1][0] if r else None, 'level': r[-1][1] if r else None, 'noise': noise if r else None, 'recent': r}
+    (work / 'live/signal.json').write_text(json.dumps({'updated': now, 'channels': [
+        sig(136725000, 'vdl2', -38, -30, -47, 9), sig(136775000, 'vdl2', 0, 0, 0, 0), sig(136875000, 'vdl2', -33, -22, -46, 25),
+        sig(136975000, 'vdl2', -30, -12, -46, 60), sig(131525000, 'acars', -35, -20, -62, 14), sig(131725000, 'acars', -28, -9, -61, 40)]}))
+    ver = (REPO / 'VERSION').read_text().strip()
+    (work / 'live/update.json').write_text(json.dumps({'status': 'ok', 'installed': ver, 'repo': ver, 'latest': ver,
+                                                       'behind': 0, 'dirty': 0, 'releases': '', 'checked': now, 'error': ''}))
+
+
+def prepare(work, password='geheim-123'):
+    wp = work / 'wp'
+    shutil.copytree(REPO / 'webpanel', wp, ignore=shutil.ignore_patterns('vendor', 'Config'))
+    (wp / 'MACHINE').write_text('BRIX\n')
+    for f in ('VERSION', 'CHANGELOG.md'):
+        shutil.copy(REPO / f, wp / f)
+    subprocess.run(['composer', 'install', '-q', '--no-interaction'], cwd=wp, check=True)
+    if not (CACHE / 'node_modules/playwright-core').is_dir():
+        CACHE.mkdir(parents=True, exist_ok=True)
+        subprocess.run(['npm', 'init', '-y'], cwd=CACHE, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(['npm', 'install', '--silent', 'bootstrap@4.6.0', '@fortawesome/fontawesome-free@5.7.0',
+                        'jquery@3.5.1', 'leaflet@1.9.4', 'playwright-core@1.56.0'], cwd=CACHE, check=True)
+    shutil.copytree(CACHE / 'node_modules', wp / 'public/lib', ignore=shutil.ignore_patterns('playwright-core'))
+    for f in (wp / 'App/Views').rglob('*.html'):
+        t = f.read_text()
+        for a, b in LIBS.items():
+            t = t.replace(a, '/lib/' + b)
+        f.write_text(re.sub(r'\s+integrity="[^"]+"', '', t))
+    data = settings.merged()
+    data['admin_password'] = password
+    v = render_config.variables(data)
+    v.update(db_file=str(work / 'panel.db'), live_path=str(work / 'live'), aerolink_home=str(REPO), target_user=getpass.getuser(),
+             system_timezone={'stdout': 'Europe/Athens'})
+    (wp / 'Config').mkdir()
+    (wp / 'Config/Config.php').write_text(render_config.render('php', v))
+    return wp
+
+
+class Site:
+    def __init__(self, port):
+        self.port, self.cookie = port, ''
+
+    def get(self, path, method='GET', body=None, headers=None, cookie=None):
+        c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=30)
+        h = {'Cookie': '; '.join(x for x in (self.cookie, cookie) if x)}
+        if body is not None:
+            body = urllib.parse.urlencode(body)
+            h.update({'Content-Type': 'application/x-www-form-urlencoded', 'Origin': 'http://127.0.0.1:%d' % self.port})
+        h.update(headers or {})
+        c.request(method, path, body, h)
+        r = c.getresponse()
+        return r.status, r.read().decode('utf-8', 'replace'), dict(r.getheaders())
+
+
+BAD = re.compile(r'(Fatal error|Warning</b>|Notice</b>|Deprecated</b>|Uncaught|Twig\\Error|Parse error)')
+
+
+def pages(site, paths, label):
+    for p in paths:
+        code, html, _ = site.get(p)
+        bad = BAD.search(html)
+        check(code == 200 and not bad and '</html>' in html, '%s %s (%s%s)' % (label, p, code, ', ' + bad.group(1) if bad else ''))
+
+
+def checks(site, work):
+    day = time.strftime('%Y-%m-%d', time.localtime(time.time() - 86400))
+    public = [p.replace('{day}', day) for p in PUBLIC]
+    print('Signed out')
+    pages(site, public, 'page')
+    leaks = []
+    for p in public + PUBLIC_DATA:
+        body = site.get(p)[1]
+        if SECRET in body or 'CLIMB TO' in body or 'ATIS LGAV' in body or 'Climb to' in body or '(ATIS)' in body:
+            leaks.append(p)
+    check(not leaks, 'no message text in any public page or endpoint ' + ' '.join(leaks))
+    for p in PUBLIC_DATA:
+        code, body, _ = site.get(p)
+        try:
+            ok = code == 200 and isinstance(json.loads(body), (dict, list))
+        except ValueError:
+            ok = False
+        check(ok, 'data %s' % p)
+    code, _, h = site.get('/messages')
+    check(code == 302 and h.get('Location') == '/admin/login?next=%2Fmessages', '/messages goes to the sign-in page')
+    code, body, _ = site.get('/messages/data')
+    check(code == 403 and SECRET not in body, '/messages/data answers 403')
+    for p in ('/admin/settings', '/admin/security'):
+        check(site.get(p)[0] == 302, p + ' goes to the sign-in page')
+    for p in ('/nothing', '/flights/nothing', '/flights/__construct', '/flights/show?id=999999', '/flights/show?id[]=1', '/flights/show'):
+        code, body, _ = site.get(p)
+        check(code == 404 and not BAD.search(body), '404 for ' + p)
+    for p in ('/flights?q[]=a', '/flights?day=2026-99-99', '/flights?day[]=1', "/flights?q=%27%22%25_%3Cscript%3E", '/map/data?hours=x',
+              '/map/data?hours[]=1', '/flights?sort[]=a&op[]=b&ac[]=c&pos[]=d&dir[]=e', '/flights/csv?q[]=a', '/flights/data?q=%ff'):
+        code, body, _ = site.get(p)
+        check(code == 200 and not BAD.search(body) and '<script>"' not in body and "'\"%_<script>" not in body, 'odd input ' + p)
+    rows = json.loads(site.get('/flights/data?q=Aegean')[1])['flights']
+    check(rows and all(r['operator'] == 'Aegean Airlines' for r in rows), 'search by operator')
+    check(json.loads(site.get('/flights/data?q=%25')[1])['flights'] == [], 'a % is searched for as a %')
+    data = lambda q: json.loads(site.get('/flights/data?' + q)[1])['flights']
+    for key, field in (('flight', 'flight'), ('reg', 'reg'), ('type', 'type'), ('operator', 'operator'), ('last', 'last'), ('messages', 'messages'), ('level', 'best_level')):
+        for way in ('asc', 'desc'):
+            got = [r[field] for r in data('q=-&sort=%s&dir=%s' % (key, way))]
+            full = [x for x in got if x not in (None, '')]
+            check(len(full) > 3 and full == sorted(full, key=lambda x: x.lower() if isinstance(x, str) else x, reverse=way == 'desc') and got[:len(full)] == full,
+                  'sorted by %s %s, the empty ones last' % (key, way))
+    check(data('sort=;DROP&dir=x') == data(''), 'an odd sort is the usual order')
+    check({r['type'] for r in data('ac=wide&q=-')} == {'B77W'} and data('ac=heli&q=-') == [], 'filter by kind of aircraft')
+    check({r['operator'] for r in data('op=easyJet&q=-')} == {'easyJet'}, 'filter by operator')
+    both = data('q=Aegean&day=' + day)
+    check(both and len(both) < len(data('q=Aegean')) and all(r['operator'] == 'Aegean Airlines' for r in both), 'a search within a day')
+    db = sqlite3.connect(work / 'panel.db')
+    check({r['id'] for r in data('pos=1&q=-')} == {r[0] for r in db.execute('SELECT DISTINCT flight_id FROM positions')} != {r['id'] for r in data('q=-')}, 'only flights with a position')
+    html = site.get('/flights?ac=narrow&op=Ryanair&q=-&sort=reg&dir=asc')[1]
+    check('aria-sort="ascending"' in html and html.count('aria-sort=') == 1 and 'q=-&amp;ac=narrow&amp;op=Ryanair' in html and 'dir=desc' in html, 'the headings keep the filters and turn the order round')
+    check('<symbol id="ac-B738"' in html and '<title>BOEING 737-800</title>' in html, 'the aircraft drawn in the list, named')
+    db.execute("INSERT INTO flights (hex, flight, reg, first, last, messages) VALUES ('ABCDEF', '=1+1', 'N\"1,2', 1000, 2000, 0)")
+    db.commit()
+    code, body, h = site.get('/flights/csv?q=ABCDEF')
+    rows = list(csv.reader(io.StringIO(body.lstrip('\ufeff'))))
+    check(code == 200 and 'attachment' in h.get('Content-Disposition', '') and len(rows) == 2 and rows[1][0] == "'=1+1" and rows[1][1] == 'N"1,2', 'CSV of what is listed, safe in a spreadsheet %s' % rows)
+    db.execute("DELETE FROM flights WHERE hex = 'ABCDEF'")
+    db.commit()
+    one = data('q=SX-DVG')[0]['id']
+    html = site.get('/flights/show?id=%d&kind=cpdlc' % one)[1]
+    check('id="before"' in html and html.count('class="was"') >= 5 and SECRET not in html, 'the same aircraft on other days')
+    st = json.loads(site.get('/flights/status')[1])
+    check(st['state'] == 'listening' and 'serial' not in st, 'station state')
+    live = json.loads(site.get('/live/data')[1])
+    check([(r['link'], r['state']) for r in live['receivers']] == [('vdl2', 'listening'), ('acars', 'fault')] and len(live['channels']) == 6
+          and 'secret' not in json.dumps(live) and '888' not in json.dumps(live['receivers']), 'signal for everyone, without serials or reasons')
+    f = work / 'live/status.json'
+    good = f.read_text()
+    f.write_text(json.dumps(dict(json.loads(good), state='fault', reason='/home/pi/secret/path failed')))
+    st = json.loads(site.get('/flights/status')[1])
+    check(st['state'] == 'fault' and 'secret' not in json.dumps(st) + site.get('/flights')[1], "a fault's details stay with the admin")
+    f.write_text(json.dumps(dict(json.loads(good), updated=int(time.time()) - 61)))
+    check(json.loads(site.get('/flights/status')[1])['state'] == 'off', 'a status older than a minute: not running')
+    f.write_text('{')
+    check(json.loads(site.get('/flights/status')[1])['state'] == 'off', 'a broken status file: not running')
+    f.write_text(good)
+
+    print('Languages')
+    keys = {}
+    for lang in LANGS:
+        out = subprocess.run(['php', '-r', 'echo json_encode(include $argv[1]);', str(REPO / 'webpanel/App/Lang' / (lang + '.php'))],
+                             capture_output=True, text=True).stdout
+        keys[lang] = json.loads(out)
+        code, html, _ = site.get('/flights', cookie='al1-lang=' + lang)
+        check(code == 200 and not BAD.search(html) and keys[lang]['nav_flights'] in html, 'page in ' + lang)
+        check(set(keys[lang]) == set(keys['en']) and all(keys[lang].values()), '%s has every text (%d)' % (lang, len(keys[lang])))
+    used = set()
+    for g in ('App/**/*.html', 'App/**/*.php', 'public/assets/js/*.js'):
+        for p in (REPO / 'webpanel').glob(g):
+            if '/Lang/' not in str(p):
+                used |= set(re.findall(r"lang\['([a-z0-9_]+)'\]", p.read_text())) | set(re.findall(r"\btr\('([a-z0-9_]+)'\s*[,)]", p.read_text()))
+    check(not used - set(keys['en']), 'every text used exists ' + ' '.join(sorted(used - set(keys['en']))))
+    marks = {lang: sorted(re.findall(r'\{[a-z]+\}', ' '.join(v for _, v in sorted(k.items())))) for lang, k in keys.items()}
+    check(all(m == marks['en'] for m in marks.values()), 'the same {placeholders} in every language')
+
+    print('Sign-in')
+    token = re.search(r'name="al1_csrf" value="([0-9a-f]+)"', site.get('/admin/login')[1]).group(1)
+    code, _, _ = site.get('/admin/login', 'POST', {'al1_csrf': token, 'user': 'admin', 'password': '', 'next': '/messages'})
+    check(code == 401, 'an empty password is refused')
+    code, _, h = site.get('/admin/login', 'POST', {'al1_csrf': token, 'user': 'admin', 'password': 'geheim-123', 'next': '/messages'})
+    check(code == 302 and h.get('Location') == '/messages', 'signing in leads back to the messages')
+    site.cookie = h.get('Set-Cookie', '').split(';')[0]
+    for bad in ('//evil.example', 'https://evil.example', '/messages\\@evil', '/admin/logout'):
+        s2 = Site(site.port)
+        loc = s2.get('/admin/login', 'POST', {'al1_csrf': token, 'user': 'admin', 'password': 'geheim-123', 'next': bad})[2].get('Location')
+        check(loc == '/messages', 'next=%s is not followed' % bad)
+    pages(site, PRIVATE + public[:-1], 'signed in')
+    html = site.get('/messages')[1]
+    check('&lt;b&gt;x&lt;/b&gt;' in html and '<b>x</b>' not in html, 'a message with HTML is shown as text')
+    check('Climb to flight level 370 (37,000 ft)' in html and 'Position report to air traffic control' in html and 'ATIS): Athens (LGAV)' in html,
+          'messages in plain words')
+    check(html.count('<pre>') == html.count('<article') and '<details open>' in html, 'the original is under every message, open where nothing is known')
+    for lang, words in (('en', 'on the BRIX'), ('es', 'en el BRIX'), ('gr', 'στο BRIX')):
+        html = site.get('/admin/settings', cookie='al1-lang=' + lang)[1]
+        check(words in html and '{machine}' not in html, 'the machine by its name in ' + lang)
+    html = site.get('/live')[1]
+    check('id="live"' in html and 'Climb to flight level 370' in html, 'the live page shows the newest messages to the admin')
+    check('/home/pi/secret/acarsdec: gone' in site.get('/admin/security')[1], "the admin sees why a receiver failed")
+    fid = max(json.loads(site.get('/flights/data?q=-')[1])['flights'], key=lambda r: r['messages'])['id']
+    ids = lambda q: [int(x) for x in re.findall(r'<article class="msg" data-id="(\d+)"', site.get('/flights/show?id=%d%s' % (fid, q))[1])]
+    every = ids('')
+    db = sqlite3.connect(work / 'panel.db')
+    of = lambda w: {r[0] for r in db.execute('SELECT id FROM messages WHERE flight_id = ? AND ' + w, (fid,))}
+    check(len(every) > 3 and ids('&order=old') == every[::-1], "a flight's messages, oldest first")
+    check(set(ids('&dir=up')) == of("direction = 'up'") and set(ids('&dir=down')) == of("direction = 'down'") != set(every), "a flight's messages by direction")
+    check(set(ids('&kind=acars')) == of("kind = 'acars'") != set(every) and set(ids('&kind=x&dir=x&order=x')) == set(every), "a flight's messages by kind")
+    check(set(ids('&q=' + SECRET)) == of("text LIKE '%%%s%%'" % SECRET), "a search in a flight's messages")
+    gr = site.get('/messages', cookie='al1-lang=gr')[1]
+    check(keys['gr']['rd_adsc'] in gr and 'Position report to' not in gr, 'plain words in Greek')
+    code, body, _ = site.get('/messages/data')
+    check(code == 200 and SECRET in body, 'message data for the admin')
+    top = json.loads(body)['messages'][0]['id']
+    check(json.loads(site.get('/messages/data?after=%d' % top)[1])['messages'] == [], 'only newer messages with after=')
+    code, _, _ = site.get('/admin/settings', 'POST', {'s[gain]': '10'})
+    check(site.get('/admin/settings')[0] == 200 and not (REPO / 'config/settings.local.yml').exists(), 'a settings form without a token changes nothing')
+
+
+def forged(work, wp):
+    """What someone could work out without the station's own secret."""
+    print('Forged sign-ins')
+    php = ("chdir($argv[1] . '/public'); require '../vendor/autoload.php'; use Lib\\Security; use Config\\Config;"
+           "$old = Config::ADMIN_USER . \"\\0\" . Config::ADMIN_PASS . \"\\0\" . Config::AEROLINK_HOME;"
+           "$e = time() + 1000; $n = str_repeat('a', 32);"
+           "$_COOKIE['al1_admin'] = $e . '.' . $n . '.' . hash_hmac('sha256', 'al1-admin|' . $e . '|' . $n, $old);"
+           "echo json_encode([Security::signedIn(), Security::token() === hash_hmac('sha256', 'al1-csrf-' . gmdate('Ymd'), $old),"
+           " Security::token() === Security::token()]);")
+    cfg = wp / 'Config/Config.php'
+    good = cfg.read_text()
+    for name, text in (('with a password', good), ('without a password', good.replace("ADMIN_PASS = 'geheim-123'", "ADMIN_PASS = ''"))):
+        cfg.write_text(text)
+        out = subprocess.run(['php', '-r', php, str(wp)], capture_output=True, text=True).stdout
+        check(out == '[false,false,true]', 'a cookie made from the login alone is refused, and the form token gives nothing away, %s %s' % (name, out))
+    # even the station's own signature is worth nothing while no password is set
+    php2 = ("chdir($argv[1] . '/public'); require '../vendor/autoload.php'; use Lib\\Security;"
+            "$m = new ReflectionMethod('Lib\\\\Security', 'sign'); $m->setAccessible(true); $e = time() + 1000; $n = str_repeat('a', 32);"
+            "$_COOKIE['al1_admin'] = $e . '.' . $n . '.' . $m->invoke(null, $e, $n); echo json_encode(Security::signedIn());")
+    out = subprocess.run(['php', '-r', php2, str(wp)], capture_output=True, text=True).stdout
+    check(out == 'false', 'nobody is signed in while no password is set ' + out)
+    cfg.write_text(good)
+
+
+def shots(site, out):
+    chrome = next((c for c in ('google-chrome', 'chromium', 'chromium-browser') if shutil.which(c)), None)
+    if not chrome:
+        check(False, 'Chrome or Chromium for the screenshots')
+        return
+    out.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run(['node', str(REPO / 'scripts/dev/shots.js'), str(site.port), site.cookie, str(out), shutil.which(chrome)])
+    check(r.returncode == 0, 'every page fits its screen, light and dark, with no script errors')
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument('-o', default='webpanel-test-output')
+    a.add_argument('-k', action='store_true')
+    a.add_argument('--no-shots', action='store_true')
+    a = a.parse_args()
+    work = Path(tempfile.mkdtemp(prefix='al1-webtest.'))
+    php = None
+    try:
+        wp = prepare(work)
+        seed(work)
+        with socket.socket() as s:
+            s.bind(('127.0.0.1', 0))
+            port = s.getsockname()[1]
+        php = subprocess.Popen(['php', '-S', '127.0.0.1:%d' % port, '-t', str(wp / 'public')], stdout=subprocess.DEVNULL,
+                               stderr=open(work / 'php.log', 'w'), env=dict(os.environ, PHP_CLI_SERVER_WORKERS='4'))
+        for _ in range(50):
+            try:
+                socket.create_connection(('127.0.0.1', port), 0.2).close()
+                break
+            except OSError:
+                time.sleep(0.1)
+        site = Site(port)
+        checks(site, work)
+        forged(work, wp)
+        errors = [x for x in (work / 'php.log').read_text().splitlines() if re.search(r'PHP (Fatal|Warning|Notice|Deprecated|Parse)', x)]
+        check(not errors, 'no PHP errors in the log ' + ' | '.join(errors[:3]))
+        if not a.no_shots:
+            shots(site, Path(a.o))
+        print('%d checks failed' % len(failures) if failures else 'All web panel checks passed')
+        if a.k:
+            print('http://127.0.0.1:%d  (admin / geheim-123)' % port)
+            php.wait()
+    finally:
+        if php:
+            php.kill()
+        shutil.rmtree(work, ignore_errors=True)
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == '__main__':
+    main()

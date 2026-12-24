@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="page-head"><h1 class="page-title">{{ lang['nav_about'] }}</h1></div>
+<section class="panel ab"><h2>{{ lang['ab_what'] }}</h2><p>{{ lang['ab_what_text'] }}</p><p>{{ lang['ab_limits_text'] }}</p></section>
+<section class="panel ab"><h2>{{ lang['ab_share'] }}</h2><p>{{ lang['ab_share_text'] }}</p></section>
+<section class="panel ab"><h2>{{ lang['ab_soft'] }}</h2>
+  <p><strong>Raspberry-AeroLink {{ aerolink_version ? 'v' ~ aerolink_version }}</strong>{% if aerolink_update %}
+    {% if aerolink_update.status == 'update' %} · <a href="{{ aerolink_update.releases ?: aerolink_repo }}" rel="noopener">{{ lang['upd_footer']|replace({'{v}': aerolink_update.latest}) }}</a>{% if is_admin %}<br><code>station-update</code>{% endif %}
+    {% elseif aerolink_update.status == 'ok' %} · {{ lang['ab_uptodate'] }}{% endif %}{% endif %}</p>
+  <p>{{ lang['ab_credits'] }}
+    <a href="https://github.com/szpajder/dumpvdl2" rel="noopener">dumpvdl2</a>, <a href="https://github.com/szpajder/libacars" rel="noopener">libacars</a> (Tomasz Lemiech),
+    <a href="https://github.com/f00b4r0/acarsdec" rel="noopener">acarsdec</a> (Thierry Leconte, Thibaut Varène),
+    <a href="https://github.com/wiedehopf/tar1090-db" rel="noopener">tar1090-db</a>, <a href="https://leafletjs.com" rel="noopener">Leaflet</a>,
+    <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>, <a href="https://github.com/jekhokie/raspberry-noaa-v2" rel="noopener">raspberry-noaa-v2</a>.</p>
+</section>
+{% if changes %}<section class="panel rel"><h2>{{ lang['ab_changes'] }}</h2>
+  {% for r in changes %}<details{{ loop.first ? ' open' }}><summary>v{{ r.version }} <span class="dim">{{ r.date }}</span></summary>{{ r.html|raw }}</details>{% endfor %}</section>{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block stylesheets %}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">{% endblock %}
+{% block body %}
+<div class="page-head">
+  <h1 class="page-title">{{ lang['nav_map'] }}<small id="map-n"></small></h1>
+  <div class="chips" id="hours" role="group">
+    {% for h in hours %}<button type="button" class="chip{{ h == 6 ? ' is-on' }}" data-h="{{ h }}" aria-pressed="{{ h == 6 ? 'true' : 'false' }}">{{ h == 168 ? lang['days_n']|replace({'{n}': 7}) : lang['hours_n']|replace({'{n}': h}) }}</button>{% endfor %}
+  </div>
+</div>
+<div id="map" data-lat="{{ constant('Config\\Config::LAT') }}" data-lon="{{ constant('Config\\Config::LON') }}"></div>
+{% include 'Map/legend.html' %}
+<p class="note">{{ lang['map_note'] }}</p>
+{% endblock %}
+{% block js_includes %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script src="{{ asset('/assets/js/map.js') }}"></script>{% endblock %}

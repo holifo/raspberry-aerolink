@@ -1,0 +1,6 @@
+---
+- import_tasks: dependencies.yml
+- import_tasks: configs.yml
+- import_tasks: sdr.yml
+- import_tasks: decoders.yml
+- import_tasks: tools.yml

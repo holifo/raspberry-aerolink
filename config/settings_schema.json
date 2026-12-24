@@ -1,0 +1,211 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "latitude": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "longitude": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "altitude": {
+      "type": "number"
+    },
+    "station_title": {
+      "type": "string"
+    },
+    "lang_setting": {
+      "type": "string",
+      "enum": [
+        "en",
+        "de",
+        "fr",
+        "it",
+        "es",
+        "gr",
+        "cn",
+        "hi",
+        "ar"
+      ]
+    },
+    "web_server_name": {
+      "type": "string"
+    },
+    "enable_non_tls": {
+      "type": "boolean"
+    },
+    "web_port": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 65534
+    },
+    "enable_tls": {
+      "type": "boolean"
+    },
+    "web_tls_port": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 65534
+    },
+    "tls_auto": {
+      "type": "boolean"
+    },
+    "letsencrypt_email": {
+      "type": "string",
+      "pattern": "^([^@\\s'\"]+@[^@\\s'\"]+\\.[^@\\s'\"]+)?$"
+    },
+    "duckdns_token": {
+      "type": "string",
+      "pattern": "^([0-9a-fA-F-]{36})?$"
+    },
+    "tls_public_port": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "cloudflare_tunnel": {
+      "type": "string",
+      "enum": [
+        "off",
+        "quick",
+        "named"
+      ]
+    },
+    "cloudflare_token": {
+      "type": "string",
+      "pattern": "^([A-Za-z0-9+/=_-]{32,})?$",
+      "maxLength": 1000
+    },
+    "cloudflare_hostname": {
+      "type": "string",
+      "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)?$",
+      "maxLength": 253
+    },
+    "lock_admin_page": {
+      "type": "boolean"
+    },
+    "admin_username": {
+      "type": "string"
+    },
+    "admin_password": {
+      "type": "string"
+    },
+    "web_datetime_format": {
+      "type": "string"
+    },
+    "update_check": {
+      "type": "boolean"
+    },
+    "log_level": {
+      "type": "string",
+      "enum": [
+        "DEBUG",
+        "WARN",
+        "INFO",
+        "ERROR"
+      ]
+    },
+    "sdr_device": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "pattern": "^[A-Za-z0-9_.:-]{0,64}$"
+    },
+    "gain": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 49.6
+    },
+    "ppm": {
+      "type": "integer",
+      "minimum": -300,
+      "maximum": 300
+    },
+    "bias_tee": {
+      "type": "boolean"
+    },
+    "channels": {
+      "type": "string",
+      "pattern": "^[0-9., ]{0,80}$"
+    },
+    "station_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{0,32}$"
+    },
+    "acars_sdr_device": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "pattern": "^[A-Za-z0-9_.:-]{0,64}$"
+    },
+    "acars_gain": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 49.6
+    },
+    "acars_ppm": {
+      "type": "integer",
+      "minimum": -300,
+      "maximum": 300
+    },
+    "acars_bias_tee": {
+      "type": "boolean"
+    },
+    "acars_channels": {
+      "type": "string",
+      "pattern": "^[0-9., ]{0,80}$"
+    },
+    "keep_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650
+    },
+    "messages_public": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "acars_bias_tee",
+    "acars_channels",
+    "acars_gain",
+    "acars_ppm",
+    "acars_sdr_device",
+    "admin_password",
+    "admin_username",
+    "altitude",
+    "bias_tee",
+    "channels",
+    "cloudflare_hostname",
+    "cloudflare_token",
+    "cloudflare_tunnel",
+    "duckdns_token",
+    "enable_non_tls",
+    "enable_tls",
+    "gain",
+    "keep_days",
+    "lang_setting",
+    "latitude",
+    "letsencrypt_email",
+    "lock_admin_page",
+    "log_level",
+    "longitude",
+    "messages_public",
+    "ppm",
+    "sdr_device",
+    "station_id",
+    "station_title",
+    "tls_auto",
+    "tls_public_port",
+    "update_check",
+    "web_datetime_format",
+    "web_port",
+    "web_server_name",
+    "web_tls_port"
+  ]
+}

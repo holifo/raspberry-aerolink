@@ -1,0 +1,31 @@
+<?php
+
+namespace Config;
+
+# Written by the install and by Admin > Settings: change the settings, not this file.
+class Config {
+  const DB_FILE = '{{ db_file }}';
+  const AEROLINK_HOME = '{{ aerolink_home }}';
+  # the station's Linux user: the web panel runs scripts/settings_web.sh as this user
+  const STATION_USER = '{{ target_user }}';
+  # status.json (the listening service) and update.json
+  const LIVE_PATH = '{{ live_path }}';
+
+  const LANG = '{{ lang_setting }}';
+  const TIMEZONE = '{{ system_timezone.stdout }}';
+  const DATETIME_FORMAT = '{{ web_datetime_format|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
+  const STATION_TITLE = '{{ station_title|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
+  const LAT = {{ latitude|float }};
+  const LON = {{ longitude|float }};
+
+  # the messages' text without signing in
+  const MESSAGES_PUBLIC = {{ 'true' if messages_public else 'false' }};
+  const KEEP_DAYS = {{ keep_days|int }};
+
+  const CLOUDFLARE_TUNNEL = '{{ cloudflare_tunnel|default('off') }}';
+  const CLOUDFLARE_HOSTNAME = '{{ cloudflare_hostname|default('')|replace('\\', '\\\\')|replace("'", "\\'") }}';
+
+  const LOCK_ADMIN = '{{ lock_admin_page|lower }}';
+  const ADMIN_USER = '{{ admin_username|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
+  const ADMIN_PASS = '{{ admin_password|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
+}

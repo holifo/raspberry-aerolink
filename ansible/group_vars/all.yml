@@ -1,0 +1,27 @@
+---
+aerolink_home: "/home/{{ target_user }}/raspberry-aerolink"
+db_file: "{{ aerolink_home }}/db/panel.db"
+web_home: "/var/www/aerolink"
+output_root: /srv/aerolink
+live_path: "{{ output_root }}/live"
+raw_path: "{{ output_root }}/raw"
+log_file: "/var/log/raspberry-aerolink/output.log"
+
+# package names that differ between Debian releases (raspbian_version is the codename)
+php_version: "{{ {'bookworm': '8.2', 'trixie': '8.4'}[raspbian_version.stdout] | default('8.2') }}"
+
+# the RTL-SDR Blog driver (RTL-SDR Blog V4 support), built as .deb packages on the station; the
+# same version as Raspberry-SatWX's and Raspberry-Downlink's, so the projects never swap it
+rtlsdr_blog_commit: "aed0ea19f3a273370a13c9009b96313c75d54c7b"
+rtlsdr_blog_version: "1:0.7.0~rtlsdrblog1+git{{ rtlsdr_blog_commit[:7] }}"
+
+# the decoders, built into /opt/aerolink (scripts/tools/build_decoders.sh)
+dumpvdl2_version: "2.7.0"
+libacars_version: "2.2.3"
+acarsdec_version: "4.7"
+
+# TLS certificate: tls_auto's (lego, in tls_dir) or one made by hand with certbot
+tls_dir: /etc/al1-tls
+tls_cert: "{{ (tls_dir ~ '/certificates/' ~ web_server_name ~ '.crt') if tls_auto | default(false) else ('/etc/letsencrypt/live/' ~ web_server_name ~ '/fullchain.pem') }}"
+tls_cert_key: "{{ (tls_dir ~ '/certificates/' ~ web_server_name ~ '.key') if tls_auto | default(false) else ('/etc/letsencrypt/live/' ~ web_server_name ~ '/privkey.pem') }}"
+...

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="page-head"><h1 class="page-title">{{ lang['nav_statistics'] }}</h1></div>
+<div class="kpis">
+  <div class="kpi"><b>{{ totals.flights|number_format(0, '', ' ') }}</b><span>{{ lang['s_flights'] }}</span></div>
+  <div class="kpi"><b>{{ totals.messages|number_format(0, '', ' ') }}</b><span>{{ lang['s_messages'] }}</span></div>
+  <div class="kpi"><b>{{ totals.aircraft|number_format(0, '', ' ') }}</b><span>{{ lang['s_aircraft'] }}</span></div>
+  {% if far %}<div class="kpi"><b>{{ far.km|round }} km</b><span>{{ lang['s_far'] }}: <a href="/flights/show?id={{ far.flight_id }}">{{ far.flight ?: far.reg ?: '–' }}</a></span></div>{% endif %}
+</div>
+{% set top = max(hours|map(h => h.n)) %}
+<section class="panel"><h2>{{ lang['s_hourly'] }}</h2>
+{% if top %}
+  <div class="cols" role="img" aria-label="{{ lang['s_hourly'] }}"><span class="cols-max">{{ top }}</span>
+    {% for h in hours %}<div class="col-hit" data-tip="{{ h.ts|date('d/m H:i') }} · {{ h.n }}">{% if h.n %}<div class="col-bar" style="height: {{ max(2, h.n / top * 100)|round(1) }}%"></div>{% endif %}</div>{% endfor %}
+  </div>
+  <div class="cols-axis">{% for i in [0, 12, 24, 36, 47] %}<span>{{ hours[i].ts|date('d/m H:i') }}</span>{% endfor %}</div>
+{% else %}<p class="dim">{{ lang['s_nodata'] }}</p>{% endif %}
+</section>
+{% macro bars(rows, lang, unit) %}{% if rows %}{% set top = max(rows|map(r => r.n)) %}<div class="hbars">{% for r in rows %}<span class="name" title="{{ r.name }}">{{ r.name }}</span><span class="track"><span style="width: {{ (r.n / max(1, top) * 100)|round(1) }}%"></span></span><span class="val">{{ r.show ?? r.n }}</span>{% endfor %}</div>{% else %}<p class="dim">{{ lang['s_nodata'] }}</p>{% endif %}{% endmacro %}
+<div class="two">
+  <section class="panel"><h2>{{ lang['s_channels'] }}</h2>{{ _self.bars(channels|map(c => {'name': (c.freq / 1000000)|number_format(3, '.', '') ~ ' MHz · ' ~ (c.freq < 135000000 ? 'ACARS' : 'VDL2'), 'n': c.n}), lang) }}</section>
+  <section class="panel"><h2>{{ lang['s_operators'] }}</h2>{{ _self.bars(operators, lang) }}</section>
+  {% set rows = [] %}{% for k, t in time %}{% set rows = rows|merge([{'name': lang['st_' ~ k] ?? k, 'n': t.s, 'show': t.pct ~ ' %'}]) %}{% endfor %}
+  <section class="panel"><h2>{{ lang['s_time'] }}</h2>{{ _self.bars(rows, lang) }}</section>
+</div>
+{% endblock %}

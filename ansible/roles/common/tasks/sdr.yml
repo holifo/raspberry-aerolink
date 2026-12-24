@@ -1,0 +1,96 @@
+---
+# The RTL-SDR driver: the RTL-SDR Blog's, shared with the sibling projects.
+- name: RTL-SDR kernel driver blacklisted
+  become: yes
+  copy:
+    src: rtlsdr.conf
+    dest: /etc/modprobe.d/rtlsdr.conf
+    owner: root
+    group: root
+    mode: 0644
+  register: rtlsdr_blacklist
+
+# The blacklist only stops the DVB-T driver at the next boot (and an initramfs, as on Trixie,
+# can still load it early). A dongle that driver holds streams no samples. So unload it now, and rebuild the initramfs when there is one.
+- name: RTL-SDR kernel driver unloaded
+  become: yes
+  shell: |
+    loaded=$(lsmod | awk '$1 ~ /^(dvb_usb_rtl28xxu|rtl2832_sdr|rtl2832|rtl2830)$/ {print $1}')
+    [ -z "$loaded" ] && exit 0
+    modprobe -r $loaded || true
+    echo unloaded
+  register: rtlsdr_unload
+  changed_when: "'unloaded' in rtlsdr_unload.stdout"
+
+- name: RTL-SDR blacklist in the initramfs
+  become: yes
+  shell: |
+    ls /boot/firmware/initramfs* /boot/initrd.img-* >/dev/null 2>&1 || exit 0
+    command -v update-initramfs >/dev/null || exit 0
+    update-initramfs -u -k all >/dev/null && echo rebuilt
+  register: rtlsdr_initramfs
+  changed_when: "'rebuilt' in rtlsdr_initramfs.stdout"
+  when: rtlsdr_blacklist.changed
+
+# The RTL-SDR Blog driver (it supports the RTL-SDR Blog V4), built with its own Debian
+# packaging into librtlsdr0 and rtl-sdr packages. The epoch in the version (1:) keeps them
+# ahead of Debian's own librtlsdr, so apt never swaps them back.
+- name: RTL-SDR Blog driver check
+  command: dpkg-query -W -f=${Version} librtlsdr0
+  register: librtlsdr_version
+  changed_when: false
+  failed_when: false
+
+- name: RTL-SDR Blog driver (built as .deb packages)
+  when: librtlsdr_version.stdout != rtlsdr_blog_version
+  block:
+    - name: Tools to build the packages
+      become: yes
+      apt:
+        name: [debhelper, dpkg-dev, fakeroot, cmake, libusb-1.0-0-dev, pkg-config]
+        state: present
+
+    - name: RTL-SDR Blog source
+      shell: |
+        set -e
+        rm -rf /tmp/rtl-sdr-blog
+        git init -q /tmp/rtl-sdr-blog
+        cd /tmp/rtl-sdr-blog
+        git remote add origin https://github.com/rtlsdrblog/rtl-sdr-blog
+        git fetch -q --depth 1 origin {{ rtlsdr_blog_commit }}
+        git -c advice.detachedHead=false checkout -q FETCH_HEAD
+        {
+          printf 'rtl-sdr (%s) unstable; urgency=medium\n\n' "{{ rtlsdr_blog_version }}"
+          printf '  * RTL-SDR Blog driver %s, packaged by Raspberry-AeroLink.\n\n' "{{ rtlsdr_blog_commit[:7] }}"
+          printf ' -- Raspberry-AeroLink <raspberry-aerolink@localhost>  %s\n\n' "$(date -R)"
+          cat debian/changelog
+        } > debian/changelog.new
+        mv debian/changelog.new debian/changelog
+
+    - name: RTL-SDR Blog packages built
+      command: dpkg-buildpackage -b --no-sign -uc -us
+      args:
+        chdir: /tmp/rtl-sdr-blog
+
+    - name: RTL-SDR Blog packages installed
+      become: yes
+      shell: |
+        set -e
+        cd /tmp
+        apt-get install -y -q --allow-downgrades ./librtlsdr0_*.deb ./rtl-sdr_*.deb
+        rm -rf /tmp/rtl-sdr-blog /tmp/librtlsdr*.deb /tmp/rtl-sdr_*.deb /tmp/rtl-sdr*.buildinfo /tmp/rtl-sdr*.changes
+
+# the driver's udev rules let the group plugdev open the dongle
+- name: Station user in the plugdev group
+  become: yes
+  user:
+    name: "{{ target_user }}"
+    groups: plugdev
+    append: yes
+
+# a dongle that was plugged in before the driver came gets its rights now, not at the next reboot
+- name: Udev rules applied
+  become: yes
+  shell: udevadm control --reload-rules && udevadm trigger --subsystem-match=usb --attr-match=idVendor=0bda && udevadm settle --timeout=10
+  changed_when: false
+  failed_when: false

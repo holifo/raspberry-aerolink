@@ -1,0 +1,1 @@
+{"timestamp":1000.5,"channel":0,"freq":131.725,"level":-9.8,"noise":-77.1,"error":0,"mode":"G","label":"H1","block_id":"3","ack":false,"tail":"SX-DVG","flight":"A30123","msgno":"D65C","text":"00000/V206,05,124,183,02,00,00000/V3XX,XX,XXX,XXX,XXXX","sublabel":"DF","assstat":"out of sequence","app":{"name":"acarsdec","ver":"v4.7"}}

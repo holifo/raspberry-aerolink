@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% macro head(h, text, class) %}<th scope="col" class="{{ class }}"{% if h.on %} aria-sort="{{ h.on == 'asc' ? 'ascending' : 'descending' }}"{% endif %}><a href="{{ h.url }}">{{ text }}<i class="fas fa-{{ h.on == 'asc' ? 'caret-up' : 'caret-down' }}" aria-hidden="true"></i></a></th>{% endmacro %}
+{% import _self as t %}
+{% block body %}
+<div class="page-head">
+  <h1 class="page-title">{{ lang['nav_flights'] }}<small>{% if f.q %}“{{ f.q }}”{{ f.day ? ' · ' }}{% endif %}{{ f.day ? f.day|date('d/m/Y') : (f.q ? '' : lang['f_recent']) }}</small></h1>
+  <form class="tools" method="get" action="/flights" role="search" id="filters">
+    <input class="form-control form-control-sm" type="search" name="q" value="{{ f.q }}" maxlength="80" placeholder="{{ lang['f_search'] }}" aria-label="{{ lang['f_search'] }}">
+    <input class="form-control form-control-sm" type="date" name="day" value="{{ f.day }}" max="{{ now|date('Y-m-d') }}" aria-label="{{ lang['f_day'] }}">
+    <select class="form-control form-control-sm" name="ac" aria-label="{{ lang['f_ac'] }}">
+      <option value="">{{ lang['f_ac'] }}</option>
+      {% for k in kinds %}<option value="{{ k }}"{{ f.ac == k ? ' selected' }}>{{ lang['ak_' ~ k] }}</option>{% endfor %}
+    </select>
+    <select class="form-control form-control-sm" name="op" aria-label="{{ lang['f_op'] }}">
+      <option value="">{{ lang['f_op'] }}</option>
+      {% if f.op and f.op not in operators %}<option selected>{{ f.op }}</option>{% endif %}
+      {% for o in operators %}<option{{ f.op == o ? ' selected' }}>{{ o }}</option>{% endfor %}
+    </select>
+    <label class="chip tick"><input type="checkbox" name="pos" value="1"{{ f.pos ? ' checked' }}>{{ lang['f_pos'] }}</label>
+    {% set usual = f.sort == 'last' and f.dir == 'desc' %}<input type="hidden" name="sort" value="{{ usual ? '' : f.sort }}"><input type="hidden" name="dir" value="{{ usual ? '' : f.dir }}">
+    <noscript><button class="chip">OK</button></noscript>
+    {% if filtered %}<a class="chip" href="{{ reset }}">{{ lang['f_clear'] }}</a>{% endif %}
+  </form>
+</div>
+<div id="live">
+{% if flights %}
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  {% for k in types %}{% if silhouette(k) %}<symbol id="ac-{{ k }}" viewBox="0 0 100 100"><path d="{{ silhouette(k) }}"/></symbol>{% endif %}{% endfor %}
+</svg>
+<table class="fl-table">
+  <thead><tr>
+    <th scope="col" class="ac-col"><span class="sr-only">{{ lang['c_model'] }}</span></th>{{ t.head(heads.flight, lang['c_flight']) }}{{ t.head(heads.reg, lang['c_reg']) }}{{ t.head(heads.type, lang['c_type'], 'hide-s') }}
+    {{ t.head(heads.operator, lang['c_operator']) }}{{ t.head(heads.last, lang['c_last']) }}{{ t.head(heads.messages, lang['nav_messages'], 'end hide-s') }}{{ t.head(heads.level, lang['c_level'], 'hide-s') }}
+  </tr></thead>
+  <tbody>
+  {% for x in flights %}
+  <tr>
+    <td class="ac-col">{{ ui.aircraft(x) }}</td>
+    <td class="fl-no"><a href="/flights/show?id={{ x.id }}">{{ x.flight ?: x.reg ?: x.hex }}</a></td>
+    <td class="num">{{ x.reg }}</td>
+    <td class="hide-s" title="{{ x.model }}">{{ x.type }}</td>
+    <td class="op">{{ x.operator }}</td>
+    <td class="num">{{ ui.ago(x.last, now, lang) }}</td>
+    <td class="num end hide-s">{{ x.messages }}</td>
+    <td class="hide-s">{{ ui.level(x.best_level) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="note">{{ (more ? lang['f_more'] : lang['f_count'])|replace({'{n}': flights|length}) }} <a href="{{ csv }}">{{ lang['f_csv'] }}</a></p>
+{% else %}
+<div class="panel empty">{{ filtered ? lang['f_none_q'] : lang['f_none'] }}</div>
+{% endif %}
+</div>
+{% endblock %}
+{% block js_includes %}<script src="{{ asset('/assets/js/filters.js') }}"></script><script src="{{ asset('/assets/js/live.js') }}"></script>{% endblock %}

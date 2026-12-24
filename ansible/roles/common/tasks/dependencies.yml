@@ -1,0 +1,25 @@
+---
+- name: System packages
+  become: yes
+  apt:
+    update_cache: yes
+    state: present
+    name:
+      - build-essential
+      - cmake
+      - cron
+      - curl
+      - git
+      - libcjson-dev
+      - libglib2.0-dev
+      - libjansson-dev
+      - libsqlite3-dev
+      - libusb-1.0-0-dev
+      - libxml2-dev
+      - pkg-config
+      - python3-jinja2
+      - python3-jsonschema
+      - python3-yaml
+      - rsync
+      - sqlite3
+      - zlib1g-dev

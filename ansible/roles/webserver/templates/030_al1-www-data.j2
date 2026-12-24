@@ -1,0 +1,4 @@
+# Admin > Settings: www-data may run only these two commands, as the station user. The scripts and
+# the settings belong to that user, not to www-data.
+Cmnd_Alias AL1_SETTINGS = {{ aerolink_home }}/scripts/settings_web.sh show, {{ aerolink_home }}/scripts/settings_web.sh apply
+www-data ALL=({{ target_user }}) NOPASSWD: AL1_SETTINGS
