@@ -19,6 +19,73 @@ class Statistics extends Flights {
                  'new' => $this->n('SELECT COUNT(*) FROM flights f WHERE f.last >= :t AND ' . self::FIRST, array(':t' => $today, ':week' => $this->firstWeek())));
   }
 
+  const RANGES = array(7, 30, 90, 365);
+
+  # the first day of the last $days, today being one of them
+  private static function from($days) {
+    return strtotime('today -' . ($days - 1) . ' days');
+  }
+
+  # each day's flights and messages, and the messages by hour of the day. The database counts in half
+  # hours and PHP sorts them into days: only PHP knows the station's time zone for certain
+  public function days($days) {
+    $from = self::from($days);
+    $out = array();
+    for ($i = 0; $i < $days; $i++) {
+      $t = strtotime("+$i days", $from);
+      $out[date('Y-m-d', $t)] = array('ts' => $t, 'flights' => 0, 'messages' => 0);
+    }
+    $clock = array_fill(0, 24, 0);
+    foreach ($this->all('SELECT hour AS t, SUM(n) AS n FROM hourly WHERE hour >= :t GROUP BY hour', array(':t' => $from)) as $r) {
+      list($day, $h) = explode(' ', date('Y-m-d G', $r['t']));
+      if (isset($out[$day])) { $out[$day]['messages'] += $r['n']; $clock[$h] += $r['n']; }
+    }
+    foreach ($this->all('SELECT first / 1800 * 1800 AS t, COUNT(*) AS n FROM flights WHERE last >= :t AND first >= :t GROUP BY 1', array(':t' => $from)) as $r) {
+      $day = date('Y-m-d', $r['t']);
+      if (isset($out[$day])) { $out[$day]['flights'] += $r['n']; }
+    }
+    return array('days' => array_values($out), 'clock' => $clock);
+  }
+
+  # how many flights each aircraft made, with what the aircraft database knows: one walk through the flights
+  # for the three lists below. The + keeps SQLite on the index of the time, not of the address
+  private function fleet($days) {
+    static $got = array();
+    if (!isset($got[$days])) {
+      $got[$days] = $this->all("SELECT t.hex, t.n, COALESCE(a.reg, t.reg, t.hex) AS name, a.type, a.model, a.operator FROM
+                                  (SELECT hex, MAX(reg) AS reg, COUNT(*) AS n FROM flights WHERE last >= :t AND hex <> '' GROUP BY +hex) t
+                                LEFT JOIN aircraft a ON a.hex = t.hex ORDER BY t.n DESC, name", array(':t' => self::from($days)));
+    }
+    return $got[$days];
+  }
+
+  # the ten most common: operators, or types with their model
+  private function top($days, $by) {
+    $out = array();
+    foreach ($this->fleet($days) as $a) {
+      $k = (string) $a[$by];
+      if ($k === '') { continue; }
+      if (!isset($out[$k])) { $out[$k] = array('name' => $k, 'model' => $a['model'], 'n' => 0); }
+      $out[$k]['n'] += $a['n'];
+    }
+    usort($out, function ($a, $b) { return $b['n'] <=> $a['n'] ?: strcmp($a['name'], $b['name']); });
+    return array_slice($out, 0, 10);
+  }
+
+  public function operators($days) { return $this->top($days, 'operator'); }
+  public function types($days) { return $this->top($days, 'type'); }
+  public function regulars($days) { return array_slice($this->fleet($days), 0, 10); }
+
+  # the flight with the most messages, the strongest and the longest heard
+  public function records($days) {
+    $out = array();
+    foreach (array('messages' => 'f.messages', 'level' => 'f.best_level', 'long' => 'f.last - f.first') as $k => $by) {
+      $id = $this->all("SELECT f.id, $by AS v FROM flights f WHERE f.last >= :t AND $by IS NOT NULL ORDER BY $by DESC LIMIT 1", array(':t' => self::from($days)));
+      if ($id) { $out[$k] = $this->one($id[0]['id']) + array('v' => $id[0]['v']); }
+    }
+    return $out;
+  }
+
   # the last $n hours, oldest first, the empty ones too
   public function hours($n) {
     $now = time() - time() % 3600;
@@ -31,12 +98,7 @@ class Statistics extends Flights {
   }
 
   public function channels($days) {
-    return $this->all('SELECT freq, SUM(n) AS n FROM hourly WHERE hour >= :t GROUP BY freq ORDER BY freq', array(':t' => time() - $days * 86400));
-  }
-
-  public function operators($days) {
-    return $this->all("SELECT a.operator AS name, COUNT(*) AS n FROM flights f JOIN aircraft a ON a.hex = f.hex
-                       WHERE f.last >= :t AND a.operator <> '' GROUP BY a.operator ORDER BY n DESC, name LIMIT 10", array(':t' => time() - $days * 86400));
+    return $this->all('SELECT freq, SUM(n) AS n FROM hourly WHERE hour >= :t GROUP BY freq ORDER BY freq', array(':t' => self::from($days)));
   }
 
   public static function km($lat1, $lon1, $lat2, $lon2) {

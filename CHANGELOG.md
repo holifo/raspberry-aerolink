@@ -2,6 +2,27 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.3.0 (2026-12-24)
+
+What Raspberry-SatWX and Raspberry-Downlink have and AeroLink lacked.
+
+### Added
+- **Phone app:** install the web panel on your home screen (About > Phone app). It opens full-screen and shows
+  the last copy of Flights, Statistics and About when the station can't be reached. Notifications, if you want
+  them, for an aircraft heard for the first time and for the station stopping or coming back.
+- **Statistics over 7, 30, 90 or 365 days:** flights and messages per day, messages by time of day, aircraft
+  types, the aircraft heard on most flights, and records.
+- **Admin > Analytics:** the public pages' views by day, page, country and device, without keeping addresses.
+- **Admin > Live log:** the log as it is written, and the computer's processor, temperature, memory and disk.
+- **Alerts:** the station checks itself every ten minutes. Problems show on Live log and, with a webhook, in
+  Discord ([docs/discord.md](docs/discord.md)).
+- **Nightly backup** to a USB stick or network share, and restoring it ([docs/backups.md](docs/backups.md)).
+- **Security** shows the country of each address.
+- A link to the web panel shows its name and picture in chats.
+
+### Changed
+- Between a phone's and a computer's width the menu shows only its icons, so nothing is cut off in any language.
+
 ## Raspberry-AeroLink v1.2.0 (2026-12-24)
 
 ### Added

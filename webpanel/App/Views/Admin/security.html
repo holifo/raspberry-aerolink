@@ -45,7 +45,7 @@
         <tbody>
         {% for b in bans %}
           <tr class="{{ b.until > now ? 'is-on' : 'is-off' }}">
-            <td class="an-name">{{ b.ip }} <small>{{ b.country == 'LAN' ? lang['an_home_net'] : b.country }}</small></td>
+            <td class="an-name">{{ b.ip }} <small>{{ b.home ? lang['an_home_net'] : b.place.flag ~ ' ' ~ b.place.name }}</small></td>
             <td>{{ b.until > now ? b.until|date(datetime_format) : lang['sec_ended'] }}</td>
             <td>{{ b.strikes }}</td>
             <td>{% if b.until > now %}
@@ -71,7 +71,7 @@
         <tbody>
         {% for f in fails %}
           <tr><td>{{ f.ts|date(datetime_format) }}</td>
-              <td class="an-name">{{ f.ip }}</td>
+              <td class="an-name">{{ f.ip }} <small>{{ f.home ? lang['an_home_net'] : f.place.flag ~ ' ' ~ f.place.name }}</small></td>
               <td class="an-name">{{ f.user }}</td></tr>
         {% endfor %}
         </tbody>

@@ -102,6 +102,16 @@ the sky. Don't use it for navigation.
 ## What is new
 
 <details open>
+<summary><b>1.3: a phone app, more statistics, alerts and backups</b></summary>
+
+- Install the web panel on your phone's home screen, with notifications if you want them.
+- Statistics over 7, 30, 90 or 365 days, with aircraft types, regular visitors and records.
+- For the admin: a live log with the computer's state, page views, and countries on the Security page.
+- Alerts to Discord when the station needs a look, and a nightly backup to a USB stick.
+
+</details>
+
+<details>
 <summary><b>1.2: the station checks itself</b></summary>
 
 - The Live page tells the admin when the gain is too high or too low, measured in the samples, and when
@@ -191,13 +201,17 @@ Raspberry-SatWX 1.9.0 and Raspberry-Downlink 1.13.0 or newer beside it. See
 - **Live:** a moving spectrum and waterfall of the band, the signal on every channel, the newest messages as they arrive, and a check of the gain and the antenna.
 - **Messages:** each with a sentence in plain words and the original under it. Formats only the airline can read are shown as they are.
 - **Map:** aircraft pointing the way they fly, exact positions as dots, rough ones as 11 km circles.
-- **Statistics:** messages per hour and channel, operators, the coverage in each direction, the farthest aircraft, listening time.
+- **Statistics:** over 7, 30, 90 or 365 days: flights and messages per day, hours, channels, operators, aircraft types, records, the coverage in each direction, listening time.
+- **[Phone app](docs/webpanel.md#phone-app):** on the home screen, readable without a connection, with notifications while it is open.
 
 **The Admin panel** (`/admin/settings`, behind a sign-in)
-- **Settings:** every station setting, in sections. **Security:** wrong sign-ins and banned addresses.
+- **Settings:** every station setting, in sections. **Security:** wrong sign-ins and banned addresses, with their countries.
+- **Live log:** the log as it is written, and the computer's state. **Analytics:** page views, without keeping addresses.
 
 **Looking after itself**
 - Old messages are deleted after 30 days (you choose); flights, positions and statistics stay.
+- [Alerts](docs/discord.md) on the Live log page and in Discord when something needs a look.
+- A nightly [backup](docs/backups.md) to a USB stick or network share, and a script to restore it.
 - A daily update check and a monthly update of the aircraft list.
 - Free HTTPS with a Let's Encrypt certificate through DuckDNS, or a Cloudflare Tunnel.
 
@@ -233,7 +247,7 @@ cd ~/raspberry-aerolink && git pull && ./install_and_upgrade.sh
 | Topic | Pages |
 |---|---|
 | **Start here** | [installing](docs/install.md) · [troubleshooting](docs/troubleshooting.md) · [changelog](CHANGELOG.md) |
-| **Station** | [the web panel](docs/webpanel.md) · [settings](docs/settings.md) · [sharing the receiver](docs/sharing.md) |
+| **Station** | [the web panel](docs/webpanel.md) · [settings](docs/settings.md) · [sharing the receiver](docs/sharing.md) · [backups](docs/backups.md) · [alerts to Discord](docs/discord.md) |
 | **Messages** | [messages and privacy](docs/messages.md) |
 
 ## Licence

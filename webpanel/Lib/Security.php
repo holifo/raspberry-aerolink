@@ -36,6 +36,11 @@ class Security {
     return $secret . "\0" . Config::ADMIN_USER . "\0" . Config::ADMIN_PASS;
   }
 
+  # a hash nobody without the station's secret can make or check (Lib\Analytics)
+  public static function hash($purpose, $text) {
+    return hash_hmac('sha256', 'al1-' . $purpose . '|' . $text, self::key());
+  }
+
   # today's token; yesterday's is accepted too, so a page left open over midnight still works
   public static function token($day = null) {
     $day = $day ?? gmdate('Ymd');
@@ -209,7 +214,7 @@ class Security {
 
   # where to go after signing in: the messages, a flight, or an admin page of this site
   public static function next($n) {
-    return (is_string($n) && preg_match('#^/(live|messages(\?[A-Za-z0-9_=&%.-]*)?|flights/show\?id=\d+|admin/(settings|security))$#D', $n))
+    return (is_string($n) && preg_match('#^/(live|messages(\?[A-Za-z0-9_=&%.-]*)?|flights/show\?id=\d+|admin/(settings|security|analytics|log))$#D', $n))
       ? $n : '/messages';
   }
 
@@ -225,7 +230,8 @@ class Security {
             . "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://use.fontawesome.com; "
             . "font-src 'self' data: https://use.fontawesome.com https://cdn.jsdelivr.net; "
             . "img-src 'self' data: https://tile.openstreetmap.org; "
-            . "connect-src 'self'; "
+            . "connect-src 'self' https://cdn.jsdelivr.net; "              # Admin > Analytics: the world map
+            . "worker-src 'self'; manifest-src 'self'; "
             . "frame-ancestors 'self'; "
             . "object-src 'none'; base-uri 'self'; form-action 'self'";
 

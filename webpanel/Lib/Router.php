@@ -61,6 +61,7 @@ class Router {
         return;
       }
       $this->controller->__call($this->action, array($args));
+      if (http_response_code() === 200) { Analytics::record($this->controller->name, $this->action); }
     } else {
       self::notFound();
     }

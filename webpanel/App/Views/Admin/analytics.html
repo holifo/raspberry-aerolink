@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block stylesheets %}
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">
+{% endblock %}
+{% macro rows(list, all, names) %}<div class="an-bars">{% for r in list %}{% set pct = all ? r.v * 100 / all : 0 %}
+  <div class="an-row"><span class="an-name">{{ names[r.k] ?? (r.k ?: '–') }}</span><span class="an-track"><span style="width: {{ pct|round(1) }}%"></span></span><span class="an-pct">{{ pct|round }} %</span></div>{% endfor %}</div>{% endmacro %}
+
+{% block body %}
+  {% include('Admin/nav.html') %}
+  {% set day = 'd/m/Y' %}
+  {% if result %}
+    <div class="alert {{ result == 'reset' ? 'alert-success' : 'alert-danger' }}" role="alert">{{ result == 'reset' ? lang['an_r_reset'] : lang['an_r_fail'] }}</div>
+  {% endif %}
+  <p class="set-intro">{{ lang['an_intro'] }}</p>
+  {% if not constant('Config\\Config::PAGE_ANALYTICS') %}<div class="alert alert-info">{{ lang['an_off'] }}</div>{% endif %}
+  {% if an is null %}<div class="alert alert-warning">{{ lang['an_no_table'] }}</div>{% else %}
+  {% set names = {'/flights': lang['nav_flights'], '/flights/show': lang['an_one'], '/live': lang['nav_live'], '/map': lang['nav_map'], '/statistics': lang['nav_statistics'],
+                  '/messages': lang['nav_messages'], '/about': lang['nav_about'], 'desktop': lang['an_desktop'], 'phone': lang['an_phone'], 'tablet': lang['an_tablet']} %}
+  <nav class="chips an-range" aria-label="{{ lang['an_range'] }}">
+    {% for d in ranges %}<a class="chip{% if d == an.days %} is-on{% endif %}" href="/admin/analytics?days={{ d }}"{% if d == an.days %} aria-current="true"{% endif %}>{{ lang['an_days']|replace({'{n}': d}) }}</a>{% endfor %}
+  </nav>
+
+  <section class="set-sec rx-sec">
+    <div class="rx-kpis">
+      {% for title, n in {(lang['an_today']): an.today, (lang['an_week']): an.week, (lang['an_days']|replace({'{n}': an.days})): an} %}
+      <div class="rx-kpi"><span class="rx-k">{{ title }}</span><b>{{ n.views }}</b><small>{{ lang['an_views'] }} · {{ n.visitors }} {{ lang['an_visitors_s'] }}</small></div>
+      {% endfor %}
+      <div class="rx-kpi"><span class="rx-k">{{ lang['an_per_day'] }}</span><b>{{ an.per_day }}</b></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['an_internet'] }}</span><b>{{ an.views - an.home }}</b><small>{{ an.home }} {{ lang['an_lan'] }}</small></div>
+    </div>
+
+    <h2>{{ lang['an_per_day_title'] }}</h2>
+    <div class="cols cols-low{% if an.days > 90 %} is-dense{% endif %}" role="img" aria-label="{{ lang['an_per_day_title'] }}"><span class="cols-max">{{ an.max }}</span>
+      {% for s in an.series %}<div class="col-hit" data-tip="{{ s.ts|date('d/m') }} · {{ s.views }} {{ lang['an_views'] }} · {{ s.visitors }} {{ lang['an_visitors_s'] }}">{% if s.views %}<div class="col-bar" style="height: {{ max(2, s.views / an.max * 100)|round(1) }}%"><span style="height: {{ (s.visitors / s.views * 100)|round(1) }}%"></span></div>{% endif %}</div>{% endfor %}
+    </div>
+    <div class="cols-axis"><span>{{ (an.series|first).ts|date(day) }}</span><span>{{ (an.series|last).ts|date(day) }}</span></div>
+    <p class="rx-note"><span class="an-key"></span> {{ lang['an_views_cap'] }} <span class="an-key an-vis"></span> {{ lang['an_visitors_cap'] }}</p>
+
+    <h2>{{ lang['an_hours'] }} <small>{{ constant('Config\\Config::TIMEZONE') }}</small></h2>
+    {% set top = max(1, max(an.hours)) %}
+    <div class="cols cols-low" role="img" aria-label="{{ lang['an_hours'] }}"><span class="cols-max">{{ top }}</span>
+      {% for h, v in an.hours %}<div class="col-hit" data-tip="{{ '%02d:00'|format(h) }} · {{ v }}">{% if v %}<div class="col-bar" style="height: {{ max(2, v / top * 100)|round(1) }}%"></div>{% endif %}</div>{% endfor %}
+    </div>
+    <div class="cols-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+  </section>
+
+  <section class="set-sec rx-sec">
+    <h2>{{ lang['an_countries'] }}</h2>
+    {% if not an.geo %}<p class="rx-note">{{ lang['an_geo_missing'] }}</p>{% endif %}
+    <div class="an-geo">
+      <div id="an-map" class="an-map" data-world="https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json" data-label="{{ lang['an_countries'] }}"
+           data-tip="{{ lang['an_map_tip'] }}" data-countries="{{ an.map|json_encode(constant('JSON_FORCE_OBJECT')) }}"></div>
+      <div class="an-bars an-cc">
+        {% if an.home %}<div class="an-row"><span class="an-name">{{ lang['an_home_net'] }}</span><span class="an-track"><span style="width: {{ (an.home * 100 / an.views)|round(1) }}%"></span></span><span class="an-pct">{{ an.home }}</span></div>{% endif %}
+        {% for c in an.countries|slice(0, 15) %}
+          <div class="an-row" title="{{ c.u }} {{ lang['an_visitors_s'] }}"><span class="an-name">{{ c.cc ? c.flag ~ ' ' ~ c.name : lang['an_unknown'] }}</span><span class="an-track"><span style="width: {{ (c.v * 100 / an.views)|round(1) }}%"></span></span><span class="an-pct">{{ c.v }}</span></div>
+        {% endfor %}
+        {% if not an.views %}<p class="rx-note">{{ lang['an_none'] }}</p>{% endif %}
+        {% if an.countries|length > 15 %}<p class="rx-note">{{ lang['an_more_cc']|replace({'{n}': an.countries|length - 15}) }}</p>{% endif %}
+      </div>
+    </div>
+    <p class="rx-note">{{ lang['an_geo_credit'] }} <a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).</p>
+  </section>
+
+  <div class="an-grid">
+    <section class="set-sec rx-sec">
+      <h2>{{ lang['an_pages'] }}</h2>
+      {% if an.pages %}<table class="rx-table an-table">
+        <thead><tr><th>{{ lang['an_page'] }}</th><th>{{ lang['an_views_cap'] }}</th><th>{{ lang['an_visitors_cap'] }}</th></tr></thead>
+        <tbody>{% for p in an.pages %}<tr><td class="an-name">{{ names[p.k] ?? p.k }} <small class="dim">{{ p.k }}</small></td><td>{{ p.v }}</td><td>{{ p.u }}</td></tr>{% endfor %}</tbody>
+      </table>{% else %}<p class="rx-note">{{ lang['an_none'] }}</p>{% endif %}
+      <h2>{{ lang['an_from'] }}</h2>
+      <table class="rx-table an-table"><tbody>
+        <tr><td class="an-name">{{ lang['an_direct'] }}</td><td>{{ an.direct }}</td></tr>
+        {% for r in an.referrers %}<tr><td class="an-name">{{ r.k }}</td><td>{{ r.v }}</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+    <section class="set-sec rx-sec">
+      <h2>{{ lang['an_devices'] }}</h2>{{ _self.rows(an.devices, an.views, names) }}
+      <h2>{{ lang['an_browsers'] }}</h2>{{ _self.rows(an.browsers, an.views, names) }}
+      <h2>{{ lang['an_langs'] }}</h2>{{ _self.rows(an.langs, an.views, lang_switch|map(l => l[0])) }}
+    </section>
+  </div>
+
+  <section class="set-sec rx-sec">
+    <h2>{{ lang['an_reset_title'] }}</h2>
+    <p class="rx-note">{{ lang['an_kept']|replace({'{n}': an.total, '{date}': an.first ? an.first|date(day) : '–'}) }}</p>
+    <form method="post" action="/admin/analytics" onsubmit="return confirm(this.dataset.ask)" data-ask="{{ lang['an_reset_ask'] }}">
+      <input type="hidden" name="al1_csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="act" value="reset">
+      <button type="submit" class="btn btn-outline-danger btn-sm">{{ lang['an_reset'] }}</button>
+    </form>
+  </section>
+  {% endif %}
+{% endblock %}
+{% block js_includes %}{% if an %}
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous"></script>
+<script src="{{ asset('/assets/js/analytics.js') }}"></script>{% endif %}{% endblock %}

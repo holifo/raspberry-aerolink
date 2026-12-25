@@ -6,7 +6,7 @@
   <div class="kpi"><b>{{ totals.messages|number_format(0, '', ' ') }}</b><span>{{ lang['s_messages'] }}</span></div>
   <div class="kpi"><b>{{ totals.aircraft|number_format(0, '', ' ') }}</b><span>{{ lang['s_aircraft'] }}</span></div>
   {% if totals.new %}<div class="kpi"><b>{{ totals.new }}</b><span><a href="/flights?new=1">{{ lang['s_new'] }}</a></span></div>{% endif %}
-  {% if far %}<div class="kpi"><b>{{ far.km|round }} km</b><span>{{ lang['s_far'] }}: <a href="/flights/show?id={{ far.flight_id }}">{{ far.flight ?: far.reg ?: '–' }}</a></span></div>{% endif %}
+  {% if far %}<div class="kpi"><b>{{ far.km|round }} km</b><span>{{ lang['s_far'] }}, {{ lang['an_days']|replace({'{n}': cover_days}) }}: <a href="/flights/show?id={{ far.flight_id }}">{{ far.flight ?: far.reg ?: '–' }}</a></span></div>{% endif %}
 </div>
 {% set top = max(hours|map(h => h.n)) %}
 <section class="panel"><h2>{{ lang['s_hourly'] }}</h2>
@@ -18,10 +18,36 @@
 {% else %}<p class="dim">{{ lang['s_nodata'] }}</p>{% endif %}
 </section>
 {% macro bars(rows, lang, unit) %}{% if rows %}{% set top = max(rows|map(r => r.n)) %}<div class="hbars">{% for r in rows %}<span class="name" title="{{ r.name }}">{{ r.name }}</span><span class="track"><span style="width: {{ (r.n / max(1, top) * 100)|round(1) }}%"></span></span><span class="val">{{ r.show ?? r.n }}</span>{% endfor %}</div>{% else %}<p class="dim">{{ lang['s_nodata'] }}</p>{% endif %}{% endmacro %}
+{% macro cols(rows, key, name, title) %}{% set top = max(rows|map(r => r[key])) %}{% if top %}
+  <div class="cols cols-low{{ rows|length > 90 ? ' is-dense' }}" role="img" aria-label="{{ title }}"><span class="cols-max">{{ top }}</span>
+    {% for r in rows %}<div class="col-hit" data-{{ name }}-{{ key }}="{{ r[key] }}" data-tip="{{ r.label }} · {{ r[key] }}">{% if r[key] %}<div class="col-bar" style="height: {{ max(2, r[key] / top * 100)|round(1) }}%"></div>{% endif %}</div>{% endfor %}
+  </div>{% endif %}{% endmacro %}
+<div class="page-head sub-head"><h2 class="page-title">{{ lang['s_period'] }}</h2>
+  <nav class="chips" aria-label="{{ lang['an_range'] }}">{% for d in ranges %}<a class="chip{% if d == days %} is-on{% endif %}" href="/statistics?days={{ d }}"{% if d == days %} aria-current="true"{% endif %}>{{ lang['an_days']|replace({'{n}': d}) }}</a>{% endfor %}</nav>
+</div>
+{% set series = per_day|map(d => d|merge({'label': d.ts|date('d/m')})) %}
+{% set ends %}<div class="cols-axis"><span>{{ (per_day|first).ts|date('d/m/Y') }}</span><span>{{ (per_day|last).ts|date('d/m/Y') }}</span></div>{% endset %}
+<div class="two">
+  <section class="panel"><h2>{{ lang['s_day_flights'] }}</h2>{{ _self.cols(series, 'flights', 'day', lang['s_day_flights']) }}{{ ends }}</section>
+  <section class="panel"><h2>{{ lang['s_day_messages'] }}</h2>{{ _self.cols(series, 'messages', 'day', lang['s_day_messages']) }}{{ ends }}</section>
+  <section class="panel"><h2>{{ lang['s_clock'] }}</h2>{{ _self.cols(clock|map((n, h) => {'messages': n, 'label': '%02d:00'|format(h)}), 'messages', 'hour', lang['s_clock']) }}
+    <div class="cols-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div></section>
+  <section class="panel" id="records"><h2>{{ lang['s_records'] }}</h2>
+    {% macro who(f) %}<a href="/flights/show?id={{ f.id }}">{{ f.flight ?: f.reg ?: f.hex }}</a> <span class="dim">{{ f.reg != f.flight ? f.reg }} {{ f.last|date('d/m/Y') }}</span>{% endmacro %}
+    {% set best = per_day|reduce((c, d) => c is null or d.messages > c.messages ? d : c) %}
+    <dl class="recs">
+      {% if best.messages %}<dt>{{ lang['s_rec_day'] }}</dt><dd>{{ best.ts|date('d/m/Y') }} <b>{{ best.messages }}</b></dd>{% endif %}
+      {% if records.messages is defined %}<dt>{{ lang['s_rec_messages'] }}</dt><dd>{{ _self.who(records.messages) }} <b>{{ records.messages.v }}</b></dd>{% endif %}
+      {% if records.long is defined %}<dt>{{ lang['s_rec_long'] }}</dt><dd>{{ _self.who(records.long) }} <b>{{ '%d:%02d h'|format(records.long.v // 3600, records.long.v % 3600 // 60) }}</b></dd>{% endif %}
+      {% if records.level is defined %}<dt>{{ lang['s_rec_level'] }}</dt><dd>{{ _self.who(records.level) }} <b>{{ records.level.v|round(1) }} dB</b></dd>{% endif %}
+    </dl></section>
+</div>
 <div class="two">
   <section class="panel"><h2>{{ lang['s_channels'] }}</h2>{{ _self.bars(channels|map(c => {'name': (c.freq / 1000000)|number_format(3, '.', '') ~ ' MHz · ' ~ (c.freq < 135000000 ? 'ACARS' : 'VDL2'), 'n': c.n}), lang) }}</section>
   <section class="panel"><h2>{{ lang['s_operators'] }}</h2>{{ _self.bars(operators, lang) }}</section>
-  {% if cover %}<section class="panel"><h2>{{ lang['s_cover'] }}</h2>
+  <section class="panel"><h2>{{ lang['s_types'] }}</h2>{{ _self.bars(types|map(t => {'name': t.name ~ (t.model ? ' · ' ~ t.model), 'n': t.n}), lang) }}</section>
+  <section class="panel"><h2>{{ lang['s_regulars'] }}</h2>{{ _self.bars(regulars|map(a => {'name': a.name ~ (a.type ? ' · ' ~ a.type) ~ (a.operator ? ' · ' ~ a.operator), 'n': a.n}), lang) }}</section>
+  {% if cover %}<section class="panel"><h2>{{ lang['s_cover'] }} <small class="dim">{{ lang['an_days']|replace({'{n}': cover_days}) }}</small></h2>
     <svg class="cover" viewBox="-226 -226 452 452" role="img" aria-label="{{ lang['s_cover'] }}">
       {% for r in cover.rings %}<circle r="{{ r.r }}"/>{% endfor %}<path class="axes" d="M0-200V200M-200 0H200"/>
       {% for w in cover.wedges %}<a href="/flights/show?id={{ w.id }}"><path class="wedge" data-dir="{{ w.dir }}" data-km="{{ w.km }}" d="{{ w.d }}"><title>{{ w.dir }}° · {{ w.km }} km</title></path></a>{% endfor %}

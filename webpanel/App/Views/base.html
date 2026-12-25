@@ -34,8 +34,17 @@
     <title>Raspberry-AeroLink · {{ constant('Config\\Config::STATION_TITLE') }}</title>
 
     <link rel="shortcut icon" href="/assets/web_img/favicon.ico" type="image/x-icon"/>
+    <link rel="manifest" href="/about/manifest">
+    <meta name="description" content="{{ lang['og_text'] }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Raspberry-AeroLink">
+    <meta property="og:title" content="{% if page and lang['nav_' ~ page] is defined %}{{ lang['nav_' ~ page] }} · {% endif %}{{ constant('Config\\Config::STATION_TITLE') }}">
+    <meta property="og:description" content="{{ lang['og_text'] }}">
+    {% if site_url %}<meta property="og:url" content="{{ site_url }}{{ page_path }}">
+    <meta property="og:image" content="{{ site_url }}/assets/web_img/icon-512.png">{% endif %}
     <link rel="apple-touch-icon" href="/assets/web_img/apple-touch-icon.png">
     <meta name="theme-color" content="#343a40">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="AeroLink">
   </head>
   <body>
@@ -172,6 +181,7 @@
       })();
     </script>
     <script src="{{ asset('/assets/js/station.js') }}"></script>
+    <script src="{{ asset('/assets/js/app.js') }}"></script>
     {% block js_includes %}
     {% endblock %}
   </body>

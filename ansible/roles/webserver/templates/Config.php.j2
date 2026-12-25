@@ -13,6 +13,13 @@ class Config {
   # the live spectrum, written twice a second (native/spectrum.c)
   const SPECTRUM_PATH = '{{ spectrum_path }}';
 
+  const LOG_FILE = '{{ log_file }}';
+
+  # count the public pages' views (Lib\Analytics)
+  const PAGE_ANALYTICS = {{ 'true' if page_analytics else 'false' }};
+
+  const BACKUPS = {{ 'true' if backup_dir else 'false' }};
+
   const LANG = '{{ lang_setting }}';
   const TIMEZONE = '{{ system_timezone.stdout }}';
   const DATETIME_FORMAT = '{{ web_datetime_format|string|replace('\\', '\\\\')|replace("'", "\\'") }}';

@@ -201,7 +201,8 @@ class AdminController extends \Lib\Controller {
       $out = [];
       $q = @$this->db_conn->query($sql);
       while ($q && ($r = $q->fetchArray(SQLITE3_ASSOC))) {
-        $r['country'] = \Lib\Security::isLan($r['ip']) ? 'LAN' : '';
+        $r['home'] = \Lib\Security::isLan($r['ip']);
+        $r['place'] = \Lib\Analytics::place($r['home'] ? null : \Lib\Analytics::country($r['ip']));
         $out[] = $r;
       }
       return $q === false ? null : $out;
@@ -221,5 +222,34 @@ class AdminController extends \Lib\Controller {
       'tunnel' => \Lib\Tunnel::status(),
       'admin_action' => 'security'));
     View::renderTemplate('Admin/security.html', $args);
+  }
+
+  # Admin > Analytics: ?days= of Analytics::RANGES; POST act=reset deletes every view
+  public function analyticsAction($args) {
+    $m = $this->loadModel('Analytics');
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+      $ok = $this->postOk() && ($_POST['act'] ?? '') === 'reset' && $m->reset();
+      header('Location: /admin/analytics?r=' . ($ok ? 'reset' : 'fail'));
+      return;
+    }
+    $days = (int) self::text($args, 'days');
+    View::renderTemplate('Admin/analytics.html', array('page' => 'admin', 'admin_action' => 'analytics', 'ranges' => $m::RANGES,
+      'an' => $m->ready() ? $m->summary(in_array($days, $m::RANGES, true) ? $days : 30) : null,
+      'result' => in_array($args['r'] ?? '', array('reset', 'fail'), true) ? $args['r'] : null));
+  }
+
+  # Admin > Live log: the page; what it asks for again and again is /admin/stats and /admin/tail
+  public function logAction($args) {
+    View::renderTemplate('Admin/log.html', array('page' => 'admin', 'admin_action' => 'log',
+      'alerts' => \Lib\Machine::file('alerts.json')['alerts'] ?? array(), 'backup' => \Lib\Machine::file('backup.json')));
+  }
+
+  public function statsAction($args) {
+    self::json(\Lib\Machine::stats() + array('receivers' => \Lib\Station::details()['receivers']));
+  }
+
+  public function tailAction($args) {
+    $offset = self::text($args, 'offset');
+    self::json(\Lib\Machine::tail(ctype_digit($offset) ? (int) $offset : -1));
   }
 }

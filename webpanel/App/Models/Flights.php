@@ -63,6 +63,13 @@ class Flights extends \Lib\Model {
     return ($r ? $r[0]['first'] : time()) + 7 * 86400;
   }
 
+  # the newest aircraft heard for the first time, of the last day
+  public function newestFirst() {
+    return $this->all('SELECT f.id, f.first, f.flight, COALESCE(f.reg, a.reg, f.hex) AS name, a.type, a.operator FROM flights f LEFT JOIN aircraft a ON a.hex = f.hex
+                       WHERE f.last >= :day AND f.first >= :day AND ' . self::FIRST . ' ORDER BY f.last DESC LIMIT 1',
+                      array(':day' => time() - 86400, ':week' => $this->firstWeek()))[0] ?? null;
+  }
+
   # $f: q, day, ac (a kind of Lib\Silhouette), op (operator), pos, new, sort (of SORT), dir
   public function find($f, $limit = self::LIMIT) {
     $bind = array();

@@ -35,6 +35,14 @@ CREATE TABLE IF NOT EXISTS hourly (              -- messages per hour and channe
 CREATE TABLE IF NOT EXISTS pauses (              -- when it did not listen; end NULL = now
   id integer PRIMARY KEY AUTOINCREMENT, start integer NOT NULL, end integer, reason text
 );
+-- the public pages' views, for Admin > Analytics (webpanel/Lib/Analytics.php); kept 180 days
+CREATE TABLE IF NOT EXISTS page_views (
+  id integer PRIMARY KEY AUTOINCREMENT, ts integer NOT NULL, day text NOT NULL, hour integer,
+  path text, visitor text,                       -- visitor: a hash that changes every day, not an address
+  device text, browser text, lang text, referrer text, lan integer NOT NULL DEFAULT 0, country text
+);
+CREATE INDEX IF NOT EXISTS page_views_day ON page_views (day);
+CREATE INDEX IF NOT EXISTS page_views_ts ON page_views (ts);
 -- sign-in protection (webpanel/Lib/Security.php)
 CREATE TABLE IF NOT EXISTS login_fails (
   id integer PRIMARY KEY AUTOINCREMENT, ts integer NOT NULL, ip text NOT NULL, user text,

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>Raspberry-AeroLink</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+           background: #0b1220; color: #e8eef7; font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; text-align: center; }
+    img { width: 96px; height: 96px; }
+    h1 { font-size: 1.3rem; margin: 16px 0 6px; }
+    p { color: #93a1b5; margin: 0 24px 18px; max-width: 34em; }
+    button { background: #5b9cf5; color: #0b1220; border: 0; border-radius: 8px; padding: 10px 18px; font-weight: 700; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <main id="offline">
+    <img src="/assets/web_img/icon-192.png" alt="">
+    <h1>The station can't be reached</h1>
+    <p>You are offline, or the station is. Flights, Statistics and About show as you last saw them.</p>
+    <button type="button">Try again</button>
+  </main>
+  <script>
+    // the panel's language when one was picked, else the browser's
+    (function () {
+      var T = {
+        de: ['Die Station ist nicht erreichbar', 'Sie sind offline oder die Station ist es. Flüge, Statistik und Über zeigen den Stand Ihres letzten Besuchs.', 'Erneut versuchen'],
+        fr: ['La station est injoignable', 'Vous êtes hors ligne, ou la station l’est. Vols, Statistiques et À propos s’affichent tels que vous les avez vus la dernière fois.', 'Réessayer'],
+        it: ['La stazione non è raggiungibile', 'Sei offline, oppure lo è la stazione. Voli, Statistiche e Informazioni appaiono come li hai visti l’ultima volta.', 'Riprova'],
+        es: ['No se puede conectar con la estación', 'No tienes conexión, o la estación no la tiene. Vuelos, Estadísticas y Acerca de se muestran como los viste por última vez.', 'Reintentar'],
+        el: ['Ο σταθμός δεν είναι προσβάσιμος', 'Είστε εκτός σύνδεσης, ή είναι ο σταθμός. Οι Πτήσεις, τα Στατιστικά και το Σχετικά εμφανίζονται όπως τα είδατε την τελευταία φορά.', 'Δοκιμή ξανά'],
+        zh: ['无法连接到接收站', '您或接收站处于离线状态。航班、统计和关于页面显示您上次看到的内容。', '重试'],
+        hi: ['स्टेशन से संपर्क नहीं हो पा रहा', 'आप या स्टेशन ऑफ़लाइन है। उड़ानें, आँकड़े और परिचय वैसे ही दिखते हैं जैसे आपने पिछली बार देखे थे।', 'फिर कोशिश करें'],
+        ar: ['تعذّر الوصول إلى المحطة', 'أنت غير متصل بالشبكة، أو المحطة كذلك. تظهر صفحات الرحلات والإحصاءات وحول كما رأيتها آخر مرة.', 'أعد المحاولة']
+      };
+      var c = (document.cookie.match(/al1-lang=(\w+)/) || [])[1];
+      c = c ? { gr: 'el', cn: 'zh' }[c] || c : (navigator.language || 'en').slice(0, 2);
+      if (T[c]) {
+        document.documentElement.lang = c;
+        if (c === 'ar') { document.documentElement.dir = 'rtl'; }
+        ['h1', 'p', 'button'].forEach(function (s, i) { document.querySelector(s).textContent = T[c][i]; });
+      }
+      document.querySelector('button').onclick = function () { location.reload(); };
+    })();
+  </script>
+</body>
+</html>

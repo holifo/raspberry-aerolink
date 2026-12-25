@@ -70,8 +70,21 @@ admin_username: 'admin'
 admin_password: ''
 web_datetime_format: 'd/m/Y H:i:s'
 
+# ---- alerts to Discord -----------------------------------------------------------------------
+# discord_webhook: a channel's webhook address (docs/discord.md); a password: keep it private
+# discord_alerts:  post when the station needs a look, and when it is fine again. Never a message's text
+discord_webhook: ""
+discord_alerts: true
+
 # ---- housekeeping ----------------------------------------------------------------------------
-# update_check: look for a newer version on GitHub once a day (nothing is installed by itself)
+# page_analytics: count the public pages' views for Admin > Analytics, in the station's own database:
+#                 no addresses kept, nothing sent anywhere
+# backup_dir:     a mounted USB stick or network share for a nightly backup (docs/backups.md); empty = none
+# backup_keep:    the newest backups that stay
+# update_check:   look for a newer version on GitHub once a day (nothing is installed by itself)
+page_analytics: true
+backup_dir: ""
+backup_keep: 7
 update_check: true
 log_level: INFO
 ...

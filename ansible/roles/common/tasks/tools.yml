@@ -32,6 +32,9 @@
   loop:
     - { name: check for a newer version daily, minute: "23", hour: "4", job: "{{ aerolink_home }}/scripts/update_check.sh >/dev/null 2>&1" }
     - { name: aircraft database monthly, minute: "11", hour: "5", day: "6", job: "{{ aerolink_home }}/scripts/aircraft_update.sh >/dev/null 2>&1" }
+    - { name: country table for the page analytics monthly, minute: "31", hour: "5", day: "5", job: "{{ aerolink_home }}/scripts/geoip_update.sh >/dev/null 2>&1" }
+    - { name: nightly backup, minute: "17", hour: "3", job: "{{ aerolink_home }}/scripts/backup.sh >/dev/null 2>&1" }
+    - { name: station alerts, minute: "*/10", hour: "*", job: "{{ aerolink_home }}/scripts/alerts.sh >/dev/null 2>&1" }
   loop_control:
     label: "{{ item.name }}"
 

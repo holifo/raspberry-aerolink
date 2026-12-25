@@ -27,6 +27,10 @@ class View {
       $twig->addGlobal('aerolink_update', Update::status());
       # the project's public repository (code, issues, releases), linked from the footer and About
       $twig->addGlobal('aerolink_repo', 'https://github.com/holifo/raspberry-aerolink');
+      # this page's full address, for the previews other sites show of a link to it; no search in it
+      $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+      $twig->addGlobal('site_url', preg_match('/^[A-Za-z0-9.:\[\]-]+$/D', $host) ? (Security::https() ? 'https://' : 'http://') . $host : '');
+      $twig->addGlobal('page_path', (string) parse_url('http://x' . ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH));
       $twig->addGlobal('csrf_token', Security::token());
       $twig->addGlobal('is_admin', Security::isAdmin());
       $twig->addGlobal('can_read', Security::canRead());     # the messages' text

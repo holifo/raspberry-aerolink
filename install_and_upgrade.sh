@@ -178,6 +178,12 @@ if [ "$(sqlite3 "$DB_FILE" 'SELECT COUNT(*) FROM aircraft' 2>/dev/null || echo 0
 elif out=$("$AEROLINK_HOME/scripts/aircraft_update.sh" 2>&1); then ok "${out#* : }"
 else warn "Not downloaded yet: flights show without type and operator until the monthly update (or run scripts/aircraft_update.sh)"; fi
 
+# the countries for Admin > Analytics; monthly after this
+if [ "$PAGE_ANALYTICS" = true ] && [ ! -f "$(dirname "$DB_FILE")/geoip.sqlite" ]; then
+  "$AEROLINK_HOME/scripts/geoip_update.sh" >/dev/null 2>&1 && ok "Country table for the page analytics" \
+    || warn "The country table was not downloaded: the monthly update tries again"
+fi
+
 step "Updating the web panel"
 # mirror webpanel/ into the web root; keep the generated Config.php and the composer packages
 rsync -a --delete --exclude /Config/ --exclude /vendor/ \

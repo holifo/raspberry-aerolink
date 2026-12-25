@@ -2,6 +2,20 @@
 {% block body %}
 <div class="page-head"><h1 class="page-title">{{ lang['nav_about'] }}</h1></div>
 <section class="panel ab"><h2>{{ lang['ab_what'] }}</h2><p>{{ lang['ab_what_text'] }}</p><p>{{ lang['ab_limits_text'] }}</p></section>
+<section class="panel ab" id="pwa-card"><h2>{{ lang['pwa_title'] }}</h2>
+  <p>{{ lang['pwa_intro'] }}</p>
+  <p id="pwa-ios" hidden>{{ lang['pwa_ios'] }}</p>
+  <p id="pwa-insecure" class="note" hidden><i class="fas fa-lock-open" aria-hidden="true"></i> {{ lang['pwa_https'] }}</p>
+  <button type="button" class="btn btn-sm btn-primary" id="pwa-install" hidden><i class="fas fa-download" aria-hidden="true"></i> {{ lang['pwa_install'] }}</button>
+  <p id="pwa-installed" class="dim" hidden><i class="fas fa-check" aria-hidden="true"></i> {{ lang['pwa_installed'] }}</p>
+  <div id="pwa-notify" hidden>
+    <div class="chips"><label class="chip tick"><input type="checkbox" id="nt-on"> <b>{{ lang['nt_on'] }}</b></label>
+      <label class="chip tick"><input type="checkbox" id="nt-first"> {{ lang['nt_first_pick'] }}</label>
+      <label class="chip tick"><input type="checkbox" id="nt-trouble"> {{ lang['nt_trouble'] }}</label></div>
+    <p class="note" id="nt-denied" hidden>{{ lang['nt_denied'] }}</p>
+    <p class="note">{{ lang['nt_note'] }}</p>
+  </div>
+</section>
 <section class="panel ab"><h2>{{ lang['ab_share'] }}</h2><p>{{ lang['ab_share_text'] }}</p></section>
 <section class="panel ab"><h2>{{ lang['ab_soft'] }}</h2>
   <p><strong>Raspberry-AeroLink {{ aerolink_version ? 'v' ~ aerolink_version }}</strong>{% if aerolink_update %}
@@ -10,7 +24,7 @@
   <p>{{ lang['ab_credits'] }}
     <a href="https://github.com/szpajder/dumpvdl2" rel="noopener">dumpvdl2</a>, <a href="https://github.com/szpajder/libacars" rel="noopener">libacars</a> (Tomasz Lemiech),
     <a href="https://github.com/f00b4r0/acarsdec" rel="noopener">acarsdec</a> (Thierry Leconte, Thibaut Varène),
-    <a href="https://github.com/wiedehopf/tar1090-db" rel="noopener">tar1090-db</a>, <a href="https://leafletjs.com" rel="noopener">Leaflet</a>,
+    <a href="https://github.com/wiedehopf/tar1090-db" rel="noopener">tar1090-db</a>, <a href="https://leafletjs.com" rel="noopener">Leaflet</a>, <a href="https://d3js.org" rel="noopener">D3</a>, <a href="https://db-ip.com" rel="noopener">DB-IP</a>,
     <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>, <a href="https://github.com/jekhokie/raspberry-noaa-v2" rel="noopener">raspberry-noaa-v2</a>.</p>
 </section>
 {% if changes %}<section class="panel rel"><h2>{{ lang['ab_changes'] }}</h2>

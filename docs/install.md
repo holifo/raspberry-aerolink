@@ -10,8 +10,8 @@ cd ~ && git clone https://github.com/holifo/raspberry-aerolink && cd raspberry-a
 Run it as your normal user, not with sudo. The folder must be `~/raspberry-aerolink`.
 
 It asks for the station's name and position, the RTL-SDR and its gain, a second RTL-SDR for classic ACARS if you
-have one, the web panel's port and the admin password (at least 8 characters), and whether the panel should
-be reachable from the internet. Enter keeps the value shown. A first install takes about 15 minutes, most of it
+have one, the web panel's port and the admin password (at least 8 characters), a Discord webhook
+for [alerts](discord.md) if you want them, and whether the panel should be reachable from the internet. Enter keeps the value shown. A first install takes about 15 minutes, most of it
 building the decoders; an upgrade takes a few. Everything it prints is also in `~/raspberry-aerolink/install.log`.
 
 Then open the address it prints: [the web panel](webpanel.md).

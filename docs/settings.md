@@ -68,10 +68,20 @@ the noise, not for the strongest signal. Signed in, that page also says when the
 | `enable_tls`, `web_tls_port` | off, 443 | HTTPS with your own certificate, in `/etc/letsencrypt/live/<web_server_name>/`. |
 | `admin_username`, `admin_password` | `admin`, empty | Over SSH only. Nobody can sign in while the password is empty. |
 
+## Discord
+
+| Setting | Default | |
+|---|---|---|
+| `discord_webhook` | empty | The channel the [alerts](discord.md) go to. A password: over SSH only. |
+| `discord_alerts` | on | Post when the station needs a look, and when it is fine again. |
+
 ## Housekeeping
 
 | Setting | Default | |
 |---|---|---|
+| `page_analytics` | on | Counts the public pages' views for Admin > Analytics, without keeping addresses. Also needed for the countries on Admin > Security. |
+| `backup_dir` | empty | The folder of a USB stick or network share for the nightly [backup](backups.md). |
+| `backup_keep` | 7 | How many backups stay. |
 | `update_check` | on | Looks for a newer version on GitHub once a day. Nothing is installed by itself. |
 | `log_level` | `INFO` | `DEBUG`, `INFO`, `WARN` or `ERROR`. |
 

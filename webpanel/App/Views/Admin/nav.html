@@ -1,6 +1,6 @@
 <nav class="subnav">
-  {% for a in ['settings', 'security'] %}
-  <a class="{% if admin_action == a %}active{% endif %}" {% if admin_action == a %}aria-current="page"{% endif %} href="/admin/{{ a }}">{{ a == 'settings' ? lang['settings'] : lang['sec_tab'] }}</a>
+  {% for a in ['settings', 'log', 'analytics', 'security'] %}
+  <a class="{% if admin_action == a %}active{% endif %}" {% if admin_action == a %}aria-current="page"{% endif %} href="/admin/{{ a }}">{{ lang[{'settings': 'settings', 'log': 'lg_title', 'analytics': 'an_tab', 'security': 'sec_tab'}[a]] }}</a>
   {% endfor %}
   {% if constant('Config\\Config::LOCK_ADMIN') == 'true' %}
   <form class="subnav-out" method="post" action="/admin/logout">

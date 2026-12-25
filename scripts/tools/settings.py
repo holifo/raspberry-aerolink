@@ -51,6 +51,7 @@ QUESTIONS = [
     ('cloudflare_tunnel',       'Cloudflare Tunnel to hide the station\'s IP (quick = a free address to try it, named = your own domain)', 'choice'),
     ('cloudflare_hostname',     'The tunnel\'s public hostname (e.g. station.example.com)', 'hostname'),
     ('cloudflare_token',        'The tunnel\'s token (Zero Trust > Networks > Tunnels > your tunnel)', 'secret'),
+    ('discord_webhook',         'Discord webhook to post station alerts to (- = none)', 'secret'),
 ]
 
 QUESTIONS = [(k, machine.fill(q), t) for k, q, t in QUESTIONS]
@@ -236,6 +237,8 @@ def setup(only=None):
                         raise ValueError('an e-mail address' if kind == 'email' else
                                          'the token as Cloudflare shows it (a long string starting eyJ)'
                                          if key == 'cloudflare_token' else
+                                         'the address as Discord shows it (https://discord.com/api/webhooks/…)'
+                                         if key == 'discord_webhook' else
                                          'the token as DuckDNS shows it (36 characters)')
                     value = raw
                 elif kind == 'hostname':

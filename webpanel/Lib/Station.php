@@ -95,10 +95,12 @@ class Station {
   # for the admin: the receiver and what went wrong
   public static function details() {
     $s = self::read();
-    $faults = array();
+    $faults = $all = array();
     foreach (is_array($s['receivers'] ?? null) ? $s['receivers'] : array() as $r) {
       if (($r['state'] ?? '') === 'fault') { $faults[$r['link'] === 'acars' ? 'ACARS' : 'VDL2'] = (string) ($r['reason'] ?? ''); }
+      $all[] = array('link' => ($r['link'] ?? '') === 'acars' ? 'acars' : 'vdl2', 'state' => self::status()['state'] === 'off' ? 'off' : (string) ($r['state'] ?? ''),
+                     'serial' => (string) ($r['serial'] ?? ''));
     }
-    return array('serial' => (string) ($s['serial'] ?? ''), 'faults' => $faults);
+    return array('serial' => (string) ($s['serial'] ?? ''), 'faults' => $faults, 'receivers' => $all);
   }
 }

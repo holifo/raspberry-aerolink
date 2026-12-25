@@ -171,6 +171,25 @@
     },
     "live_spectrum": {
       "type": "boolean"
+    },
+    "discord_webhook": {
+      "type": "string",
+      "pattern": "^(https://(canary\\.|ptb\\.)?(discord|discordapp)\\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+)?$"
+    },
+    "discord_alerts": {
+      "type": "boolean"
+    },
+    "page_analytics": {
+      "type": "boolean"
+    },
+    "backup_dir": {
+      "type": "string",
+      "pattern": "^(/[A-Za-z0-9._/ -]*)?$"
+    },
+    "backup_keep": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 90
     }
   },
   "required": [
@@ -182,11 +201,15 @@
     "admin_password",
     "admin_username",
     "altitude",
+    "backup_dir",
+    "backup_keep",
     "bias_tee",
     "channels",
     "cloudflare_hostname",
     "cloudflare_token",
     "cloudflare_tunnel",
+    "discord_alerts",
+    "discord_webhook",
     "duckdns_token",
     "enable_non_tls",
     "enable_tls",
@@ -195,11 +218,12 @@
     "lang_setting",
     "latitude",
     "letsencrypt_email",
+    "live_spectrum",
     "lock_admin_page",
     "log_level",
     "longitude",
-    "live_spectrum",
     "messages_public",
+    "page_analytics",
     "ppm",
     "sdr_device",
     "station_id",

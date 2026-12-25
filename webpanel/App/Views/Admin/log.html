@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block stylesheets %}
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">
+{% endblock %}
+
+{% block body %}
+  {% include('Admin/nav.html') %}
+  {% set when = constant('Config\\Config::DATETIME_FORMAT') %}
+  <div class="page-head"><h1 class="page-title">{{ lang['lg_title'] }} <small id="sl-host"></small></h1>
+    <span class="sl-live" id="sl-live"><i></i><span>{{ lang['nav_live'] }}</span></span></div>
+
+  {% if alerts %}<div class="alert alert-warning"><ul class="sl-problems">
+    {% for a in alerts %}<li>{{ a.text }} <small>{{ a.since|date(when) }}</small></li>{% endfor %}</ul></div>{% endif %}
+
+  <div class="sl-grid">
+    <div class="sl-card"><div class="sl-label"><span>{{ lang['lg_cpu'] }}</span><span id="sl-cores"></span></div>
+      <div class="sl-value" id="sl-cpu">–</div><svg class="sl-spark" id="sp-cpu" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div class="sl-card" id="sl-temp-card" hidden><div class="sl-label"><span>{{ lang['lg_temp'] }}</span></div>
+      <div class="sl-value" id="sl-temp">–</div><svg class="sl-spark" id="sp-temp" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div class="sl-card"><div class="sl-label"><span>{{ lang['lg_mem'] }}</span><span id="sl-mem-pct"></span></div>
+      <div class="sl-value" id="sl-mem">–</div><svg class="sl-spark" id="sp-mem" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div class="sl-card sl-small"><div class="sl-label"><span>{{ lang['lg_disk'] }}</span><span id="sl-disk-pct"></span></div>
+      <div class="sl-value" id="sl-disk">–</div><div class="sl-bar"><span id="sl-disk-bar"></span></div></div>
+    <div class="sl-card sl-small"><div class="sl-label"><span>{{ lang['lg_load'] }}</span><span>1 / 5 / 15 min</span></div>
+      <div class="sl-value" id="sl-load">–</div><div class="sl-sub"><span>{{ lang['lg_up'] }}</span> <span id="sl-uptime"></span></div></div>
+    <div class="sl-card sl-small"><div class="sl-label"><span>RTL-SDR</span></div><div id="sl-sdr"></div></div>
+    <div class="sl-card sl-small"><div class="sl-label"><span>{{ lang['lg_backup'] }}</span>
+        {% if backup.ok is defined %}<span class="sl-pill {{ backup.ok ? 'good' : 'bad' }}">{{ backup.ok ? 'OK' : lang['st_fault'] }}</span>{% endif %}</div>
+      {% if backup.made is defined %}<div class="sl-value">{{ backup.made|date(when) }}</div>
+      <div class="sl-sub" title="{{ backup.file ?: backup.text }}">{{ backup.ok ? '%.1f MB'|format(backup.size / 1048576) ~ ' · ' ~ backup.file : backup.text }}</div>
+      {% else %}<div class="sl-value">–</div><div class="sl-sub">{{ constant('Config\\Config::BACKUPS') ? lang['lg_backup_wait'] : lang['lg_backup_off'] }}</div>{% endif %}</div>
+  </div>
+
+  <div class="sl-console">
+    <div class="sl-tools">
+      <span class="sl-title">output.log</span>
+      {% for l in ['ERROR', 'WARN', 'INFO', 'DEBUG'] %}<button type="button" class="sl-chip" data-level="{{ l }}" aria-pressed="{{ l == 'DEBUG' ? 'false' : 'true' }}">{{ l }}</button>{% endfor %}
+      <input type="search" class="sl-search" id="sl-search" placeholder="{{ lang['lg_filter'] }}" aria-label="{{ lang['lg_filter'] }}">
+      <button type="button" class="sl-btn" id="sl-pause" aria-pressed="false">{{ lang['lg_pause'] }}</button>
+      <button type="button" class="sl-btn" id="sl-follow" aria-pressed="true">{{ lang['lg_follow'] }}</button>
+    </div>
+    <div class="sl-log" id="sl-log" role="log" aria-live="off" tabindex="0"></div>
+    <div class="sl-foot"><span id="sl-count"></span><span id="sl-size"></span></div>
+  </div>
+{% endblock %}
+{% block js_includes %}<script src="{{ asset('/assets/js/log.js') }}"></script>{% endblock %}

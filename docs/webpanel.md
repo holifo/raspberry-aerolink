@@ -52,15 +52,38 @@ rough ones circles of about 11 km. Most flights never send a position, so they a
 ## Statistics
 
 - Flights, messages and new aircraft today, and all the aircraft heard so far.
-- Messages per hour (48 hours) and per channel (30 days), and the operators heard most (30 days).
-- **Coverage:** the farthest aircraft heard in each direction in 30 days. A gap can be a hill or a building,
+- Messages per hour, for 48 hours.
+- **Over time**, for the last 7, 30, 90 or 365 days: flights and messages per day, messages by time of day and per
+  channel, the operators, aircraft types and aircraft heard most, and the records: the busiest day, the flight
+  with the most messages, the one heard longest and the strongest signal.
+- **Coverage:** the farthest aircraft heard in each direction, in 30 days at most. A gap can be a hill or a building,
   or just no air traffic there. Positions more than 800 km away are taken as wrong and left out.
-- How the last 7 days were spent: listening, paused for satellite passes, or stopped by a fault.
+- How the time was spent: listening, paused for satellite passes, or stopped by a fault.
+
+## Phone app
+
+**About > Phone app** puts the web panel on your home screen. It opens full-screen, and when the station can't be
+reached it shows Flights, Statistics and About as you last saw them. Pages that can hold a message's text, and
+Admin, are never kept on the phone.
+
+- **Android, Windows, Mac:** the button "Install the app", when the browser offers it.
+- **iPhone, iPad:** Share, then "Add to Home Screen".
+- **Notifications**, if you turn them on: an aircraft heard for the first time, and the station stopping or coming
+  back. They come while the panel or the app is open, also in the background. A closed app stays quiet.
+
+Installing and notifications need HTTPS ([From the internet](settings.md#from-the-internet)). Over plain HTTP the page
+can still be added to the home screen as a link.
 
 ## Admin
 
 - **Settings:** every [setting](settings.md) except the sign-in and the tokens, which are changed over SSH.
-- **Security:** wrong sign-ins and banned addresses. Ten wrong sign-ins within 15 minutes ban an address
+- **Live log:** the station's log as it is written, with a filter, and the computer's processor, temperature, memory,
+  disk and load, each RTL-SDR, the last [backup](backups.md) and the [problems](discord.md) found.
+- **Analytics:** how often the public pages are viewed, by day, hour, page, country, device and language. It is counted in
+  the station's own database without keeping addresses: a visitor counts once a day and can't be followed to the
+  next. Your own views while signed in, bots and link previews are left out. Views are deleted after 180 days;
+  [`page_analytics`](settings.md#housekeeping) switches it off. The world map's drawing is loaded from jsDelivr.
+- **Security:** wrong sign-ins and banned addresses, with their countries. Ten wrong sign-ins within 15 minutes ban an address
   for 15 minutes, then 6 hours, 7 days and 30 days. An address in your home network is never banned
   for more than 15 minutes, and you can lift a ban here.
 

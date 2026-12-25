@@ -76,7 +76,14 @@ FORM = [
     ('admin_username', 'l', 'Admin user name', ''),
     ('admin_password', 's', 'Admin password', ''),
   ]),
+  ('discord', [
+    ('discord_webhook', 's', 'Webhook', 'The channel the alerts go to. Not set = no posts.'),
+    ('discord_alerts', '', 'Station alerts', 'A message when the station needs a look (not listening, a missing RTL-SDR, hours of silence, a full disk, a hot {machine}, a failed backup) and when it is fine again. Never the text of an aircraft\'s message.'),
+  ]),
   ('housekeeping', [
+    ('page_analytics', '', 'Page analytics', 'Count the public pages\' views for Admin > Analytics, in the station\'s own database: no addresses kept, nothing sent anywhere.'),
+    ('backup_dir', '', 'Backup folder', 'A mounted USB stick or network share for a nightly backup of the database and the settings (empty = none).'),
+    ('backup_keep', '', 'Backups kept', 'The newest ones stay.'),
     ('update_check', '', 'Update check', 'Look for a newer Raspberry-AeroLink on GitHub once a day (it never updates by itself).'),
     ('log_level', '', 'Log level', 'How much the scripts write to the log.'),
   ]),
@@ -88,6 +95,7 @@ WHEN = {
   'web_port': ('enable_non_tls', None),
   'letsencrypt_email': ('tls_auto', None), 'duckdns_token': ('tls_auto', None), 'tls_public_port': ('tls_auto', None),
   'cloudflare_hostname': ('cloudflare_tunnel', ['named']), 'cloudflare_token': ('cloudflare_tunnel', ['named']),
+  'discord_alerts': ('discord_webhook', None), 'backup_keep': ('backup_dir', None),
   'admin_username': ('lock_admin_page', None), 'admin_password': ('lock_admin_page', None),
 }
 

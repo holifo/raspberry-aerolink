@@ -45,11 +45,14 @@ LIBS = {
     'https://code.jquery.com/jquery-3.5.1.slim.min.js': 'jquery/dist/jquery.slim.min.js',
     'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css': 'leaflet/dist/leaflet.css',
     'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js': 'leaflet/dist/leaflet.js',
+    'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js': 'd3/dist/d3.min.js',
+    'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js': 'topojson-client/dist/topojson-client.min.js',
+    'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json': 'world-atlas/countries-110m.json',
 }
 PUBLIC = ['/', '/flights', '/flights?q=aegean', '/flights?day={day}', '/flights/show?id=1', '/flights/show?id=2', '/map',
-          '/statistics', '/about', '/live', '/admin/login']
-PUBLIC_DATA = ['/live/spectrum', '/flights/data', '/flights/data?q=A3', '/flights/status', '/map/data?hours=24', '/live/data']
-PRIVATE = ['/messages', '/messages?kind=cpdlc', '/admin/settings', '/admin/security']
+          '/statistics', '/statistics?days=7', '/statistics?days=365', '/about', '/live', '/admin/login']
+PUBLIC_DATA = ['/live/spectrum', '/flights/data', '/flights/data?q=A3', '/flights/status', '/map/data?hours=24', '/live/data', '/about/news', '/about/manifest']
+PRIVATE = ['/messages', '/messages?kind=cpdlc', '/admin/settings', '/admin/security', '/admin/analytics', '/admin/analytics?days=7', '/admin/log']
 LANGS = ['en', 'de', 'fr', 'it', 'es', 'gr', 'cn', 'hi', 'ar']
 SECRET = 'SECRETTEXT'
 failures = []
@@ -143,11 +146,11 @@ def prepare(work, password='geheim-123'):
     for f in ('VERSION', 'CHANGELOG.md'):
         shutil.copy(REPO / f, wp / f)
     subprocess.run(['composer', 'install', '-q', '--no-interaction'], cwd=wp, check=True)
-    if not (CACHE / 'node_modules/playwright-core').is_dir():
+    if not all((CACHE / 'node_modules' / m).is_dir() for m in ('playwright-core', 'world-atlas')):
         CACHE.mkdir(parents=True, exist_ok=True)
         subprocess.run(['npm', 'init', '-y'], cwd=CACHE, check=True, stdout=subprocess.DEVNULL)
         subprocess.run(['npm', 'install', '--silent', 'bootstrap@4.6.0', '@fortawesome/fontawesome-free@5.7.0',
-                        'jquery@3.5.1', 'leaflet@1.9.4', 'playwright-core@1.56.0'], cwd=CACHE, check=True)
+                        'jquery@3.5.1', 'leaflet@1.9.4', 'd3@7.9.0', 'topojson-client@3.1.0', 'world-atlas@2.0.2', 'playwright-core@1.56.0'], cwd=CACHE, check=True)
     shutil.copytree(CACHE / 'node_modules', wp / 'public/lib', ignore=shutil.ignore_patterns('playwright-core'))
     for f in (wp / 'App/Views').rglob('*.html'):
         t = f.read_text()
@@ -157,7 +160,7 @@ def prepare(work, password='geheim-123'):
     data = settings.merged()
     data['admin_password'] = password
     v = render_config.variables(data)
-    v.update(db_file=str(work / 'panel.db'), live_path=str(work / 'live'), spectrum_path=str(work / 'run'), aerolink_home=str(REPO), target_user=getpass.getuser(),
+    v.update(db_file=str(work / 'panel.db'), live_path=str(work / 'live'), spectrum_path=str(work / 'run'), log_file=str(work / 'output.log'), aerolink_home=str(REPO), target_user=getpass.getuser(),
              system_timezone={'stdout': 'Europe/Athens'})
     (wp / 'Config').mkdir()
     (wp / 'Config/Config.php').write_text(render_config.render('php', v))
@@ -212,7 +215,7 @@ def checks(site, work):
     check(code == 302 and h.get('Location') == '/admin/login?next=%2Fmessages', '/messages goes to the sign-in page')
     code, body, _ = site.get('/messages/data')
     check(code == 403 and SECRET not in body, '/messages/data answers 403')
-    for p in ('/admin/settings', '/admin/security'):
+    for p in ('/admin/settings', '/admin/security', '/admin/analytics', '/admin/log', '/admin/tail', '/admin/stats'):
         check(site.get(p)[0] == 302, p + ' goes to the sign-in page')
     for p in ('/nothing', '/flights/nothing', '/flights/__construct', '/flights/show?id=999999', '/flights/show?id[]=1', '/flights/show'):
         code, body, _ = site.get(p)
@@ -382,6 +385,109 @@ def checks(site, work):
     check(site.get('/admin/settings')[0] == 200 and not (REPO / 'config/settings.local.yml').exists(), 'a settings form without a token changes nothing')
 
 
+BROWSER = {'User-Agent': 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36'}
+
+
+def app(site, wp):
+    print('Phone app')
+    m = json.loads(site.get('/about/manifest')[1])
+    check(m['start_url'].startswith('/flights') and m['display'] == 'standalone', 'the manifest')
+    for i in m['icons']:
+        png = (wp / 'public' / i['src'].lstrip('/')).read_bytes()
+        check('%dx%d' % struct.unpack('>II', png[16:24]) == i['sizes'], 'icon %s %s' % (i['src'], i['sizes']))
+    page = site.get('/about')[1]
+    check('rel="manifest"' in page and 'id="pwa-card"' in page and 'property="og:title"' in page, 'the pages name the app, and what a link to them shows')
+    odd = site.get('/about', headers={'Host': 'a"><script>x'})[1]
+    check('"><script>x' not in odd, 'an odd host name stays text')
+    check(all(site.get(p)[0] == 200 for p in ('/sw.js', '/offline.html')), 'the service worker and the offline page')
+    n = json.loads(site.get('/about/news')[1])
+    check(n['state'] == 'listening' and 'first' in n and 'secret' not in json.dumps(n), 'what the notifications ask')
+    out = site.get('/about/news', cookie='al1-lang=gr')[1]
+    check(json.loads(out)['state'] == 'listening', 'the state is a word for scripts in every language')
+
+
+def analytics(site, work, wp):
+    """The visitors' part, signed out."""
+    print('Analytics')
+    db = sqlite3.connect(work / 'panel.db', timeout=5)
+    seen = lambda: [r[0] for r in db.execute('SELECT path FROM page_views ORDER BY id')]
+    db.execute('DELETE FROM page_views')
+    db.commit()
+    for p in ('/', '/flights?q=x', '/flights/show?id=1', '/statistics', '/flights/data', '/live/data', '/flights/show?id=999999', '/admin/login', '/about/manifest'):
+        site.get(p, headers=BROWSER)
+    check(seen() == ['/flights', '/flights', '/flights/show', '/statistics'], 'pages are counted, not data, admin or missing ones %s' % seen())
+    site.get('/about', headers={'User-Agent': 'Googlebot/2.1'})
+    site.get('/about')
+    check(len(seen()) == 4, 'bots are not counted')
+    row = db.execute('SELECT device, browser, lan, country, visitor FROM page_views').fetchone()
+    check(row[:4] == ('phone', 'Chrome', 1, None) and re.fullmatch('[0-9a-f]{16}', row[4]), 'what is kept about a visitor %s' % (row,))
+    import geoip
+    geoip.build(str(work / 'geoip.sqlite'), ['8.8.8.0,8.8.8.255,US\n2a02:587::,2a02:587:ffff:ffff:ffff:ffff:ffff:ffff,GR\n'], 'test')
+    php = ("chdir($argv[1] . '/public'); require '../vendor/autoload.php'; $_SERVER = ['REQUEST_METHOD' => 'GET', 'REMOTE_ADDR' => $argv[2],"
+           " 'HTTP_USER_AGENT' => $argv[3], 'HTTP_REFERER' => 'https://www.example.org/x?y=1']; Lib\\Analytics::record('about', 'index');")
+    for ip in ('8.8.8.8', '2a02:587::5', '9.9.9.9'):
+        subprocess.run(['php', '-r', php, str(wp), ip, BROWSER['User-Agent']], check=True)
+    rows = db.execute('SELECT country, lan, referrer FROM page_views ORDER BY id DESC LIMIT 3').fetchall()
+    check(rows == [(None, 0, 'example.org'), ('GR', 0, 'example.org'), ('US', 0, 'example.org')], 'the countries, looked up here %s' % rows)
+    check('8.8.8.8' not in '\n'.join(db.iterdump()), 'no address is kept')
+    db.execute("INSERT INTO login_fails (ts, ip, user, counted) VALUES (?, '8.8.8.8', 'root', 1)", (int(time.time()),))
+    db.commit()
+
+
+def admin_pages(site, work):
+    """Signed in."""
+    print('Admin pages')
+    db = sqlite3.connect(work / 'panel.db', timeout=5)
+    n = db.execute('SELECT COUNT(*) FROM page_views').fetchone()[0]
+    site.get('/about', headers=BROWSER)
+    check(db.execute('SELECT COUNT(*) FROM page_views').fetchone()[0] == n, "the owner's own views are not counted")
+    html = site.get('/admin/analytics?days=7')[1]
+    check('United States' in html and 'Greece' in html and 'example.org' in html and '/flights/show' in html, 'the analytics page')
+    check(site.get('/admin/analytics?days[]=7')[0] == 200, 'an odd period')
+    html = site.get('/admin/security')[1]
+    check('8.8.8.8' in html and 'United States' in html, 'the country of a wrong sign-in')
+    log = work / 'output.log'
+    log.write_text('24-12-2026 04:23:01 listen WARN : <b>first</b>\n24-12-2026 04:23:02 backup INFO : second\n')
+    t = json.loads(site.get('/admin/tail')[1])
+    check('<b>first</b>' in t['text'] and t['offset'] == t['size'] == log.stat().st_size, 'the log')
+    with log.open('a') as f:
+        f.write('more\n')
+    check(json.loads(site.get('/admin/tail?offset=%d' % t['offset'])[1])['text'] == 'more\n', 'only what is new')
+    log.write_text('short\n')
+    t = json.loads(site.get('/admin/tail?offset=5000')[1])
+    check(t['reset'] and t['text'] == 'short\n', 'a new log after the rotation')
+    check(json.loads(site.get('/admin/tail?offset[]=1')[1])['text'] == 'short\n', 'an odd offset')
+    log.unlink()
+    check(json.loads(site.get('/admin/tail')[1])['error'] == 'missing', 'no log yet')
+    log.write_text('24-12-2026 04:23:01 listen WARN : VDL2 fault: no_dongle\n24-12-2026 04:23:02 update_check INFO : Update check done\nTraceback (most recent call last):\n')
+    s = json.loads(site.get('/admin/stats')[1])
+    check(s['mem_total'] > s['mem_used'] > 0 and s['disk_total'] > 0 and len(s['load']) == 3 and s['uptime'] > 0, 'the state of the machine')
+    check([(r['link'], r['state'], r['serial']) for r in s['receivers']] == [('vdl2', 'listening', '777'), ('acars', 'fault', '888')], 'its receivers, with their serials')
+    (work / 'live/alerts.json').write_text(json.dumps({'made': int(time.time()), 'alerts': [{'key': 'disk', 'since': 1, 'text': 'The disk is <i>full</i>'}]}))
+    (work / 'live/backup.json').write_text(json.dumps({'made': int(time.time()), 'ok': True, 'text': '', 'file': 'raspberry-aerolink-x-20261224-0317.tar.gz', 'size': 3000000}))
+    html = site.get('/admin/log')[1]
+    check('The disk is &lt;i&gt;full' in html and 'raspberry-aerolink-x-20261224-0317.tar.gz' in html, 'the problems and the last backup')
+    check('full' not in Site(site.port).get('/about')[1].split('app.min')[0] or 'The disk is' not in Site(site.port).get('/about')[1], 'the problems are the admin\'s')
+
+
+def statistics(site, work):
+    print('Statistics')
+    db = sqlite3.connect(work / 'panel.db', timeout=5)
+    page = site.get('/statistics?days=7')[1]
+    day0 = int(time.mktime(time.strptime(time.strftime('%Y-%m-%d', time.localtime(time.time() - 6 * 86400)), '%Y-%m-%d')))
+    got = [int(x) for x in re.findall(r'data-day-messages="(\d+)"', page)]
+    want = db.execute('SELECT SUM(n) FROM hourly WHERE hour >= ?', (day0,)).fetchone()[0]
+    check(len(got) == 7 and sum(got) == want, 'messages per day %s of %s' % (sum(got), want))
+    got = [int(x) for x in re.findall(r'data-day-flights="(\d+)"', page)]
+    want = db.execute('SELECT COUNT(*) FROM flights WHERE first >= ?', (day0,)).fetchone()[0]
+    check(len(got) == 7 and sum(got) == want, 'flights per day %s of %s' % (sum(got), want))
+    got = [int(x) for x in re.findall(r'data-hour-messages="(\d+)"', page)]
+    check(len(got) == 24 and sum(got) == db.execute('SELECT SUM(n) FROM hourly WHERE hour >= ?', (day0,)).fetchone()[0], 'the hours of the day')
+    check(len(re.findall(r'data-day-messages', site.get('/statistics')[1])) == 30, 'thirty days unless asked')
+    check(all(len(re.findall(r'data-day-messages', site.get('/statistics?days=' + d)[1])) == 30 for d in ('9999', 'x')) and site.get('/statistics?days[]=7')[0] == 200, 'an odd period')
+    check('id="records"' in page and 'SX-DVG' in page, 'the records and the aircraft heard most')
+
+
 def forged(work, wp):
     """What someone could work out without the station's own secret."""
     print('Forged sign-ins')
@@ -439,7 +545,11 @@ def main():
             except OSError:
                 time.sleep(0.1)
         site = Site(port)
+        app(site, wp)
+        analytics(site, work, wp)
+        statistics(site, work)
         checks(site, work)
+        admin_pages(site, work)
         forged(work, wp)
         errors = [x for x in (work / 'php.log').read_text().splitlines() if re.search(r'PHP (Fatal|Warning|Notice|Deprecated|Parse)', x)]
         check(not errors, 'no PHP errors in the log ' + ' | '.join(errors[:3]))

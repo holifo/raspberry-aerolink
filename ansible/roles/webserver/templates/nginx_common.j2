@@ -23,6 +23,12 @@
     deny all;
   }
 
+  # the phone app's service worker: a new version is noticed at once
+  location = /sw.js {
+    add_header Cache-Control "no-cache";
+    add_header X-Content-Type-Options nosniff always;
+  }
+
   location / {
     try_files $uri $uri/ /index.php;
   }

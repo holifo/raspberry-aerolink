@@ -22,4 +22,8 @@ journalctl -u al1-listen -n 50
 | An aircraft has no **new** mark, or none has | Marks start after the station's first week ([the web panel](webpanel.md#flights)). |
 | "Blocked after too many wrong sign-ins" | Wait, or lift the ban in Admin > Security from another address. |
 | The map stays grey | The browser can't reach OpenStreetMap's servers. |
+| No "Install the app" button | The app and notifications need HTTPS ([settings](settings.md#from-the-internet)). On an iPhone use Share, then "Add to Home Screen". |
+| Admin > Analytics or Security shows no countries | `~/raspberry-aerolink/scripts/geoip_update.sh` downloads the country table again. `page_analytics` must be on. |
+| No backup appears | Run `~/raspberry-aerolink/scripts/backup.sh` and read what it says ([backups](backups.md)). |
+| No alert in Discord | `~/raspberry-aerolink/scripts/alerts.sh test` ([alerts](discord.md)). |
 | The admin password is lost | Run `./install_and_upgrade.sh`, answer `n` to "Keep these settings?" and enter a new one. |

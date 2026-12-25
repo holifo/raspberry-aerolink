@@ -200,4 +200,18 @@ html[dir="rtl"] .hbars .track span { border-radius: 4px 0 0 4px; }
 .sig-pill { margin: 0; border: 1px solid var(--pl-line); background: var(--pl-card); color: inherit; font-size: .85rem; }
 @media (max-width: 991.98px) { .sig-row { grid-template-columns: minmax(150px, auto) 1fr; } .sig-dots { display: none; } .sig-text { grid-column: 1 / -1; } .sig-pill { padding: .15rem .6rem; } }
 @media (prefers-reduced-motion: reduce) { .sig-bar { transition: none; } }
-@media (max-width: 575.98px) { .cols-axis span:nth-child(2), .cols-axis span:nth-child(4) { display: none; } }
+@media (max-width: 575.98px) { .cols-axis span:nth-child(2):nth-last-child(4), .cols-axis span:nth-child(4):nth-last-child(2) { display: none; } }
+/* statistics: a period's days and records */
+.cols-low { height: 110px; margin-top: 16px; }
+.cols-low .cols-max { top: -17px; }
+.cols.is-dense { gap: 0; }
+.cols.is-dense .col-bar { border-radius: 0; }
+.sub-head { padding-top: 8px; }
+.recs { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px 12px; margin: 0; font-size: .92rem; }
+.recs dt { font-weight: 400; color: var(--pl-dim); }
+.recs dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 6px; }
+.recs dd b { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+@media (max-width: 575.98px) { .recs { grid-template-columns: minmax(0, 1fr); gap: 2px; } .recs dd { margin-bottom: 8px; } }
+/* about: the phone app's choices */
+#pwa-notify { margin-top: 10px; }
+#pwa-notify label { margin: 0; }
