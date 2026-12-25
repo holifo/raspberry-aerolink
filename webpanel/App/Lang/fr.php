@@ -16,6 +16,8 @@ return array(
   "ak_four" => 'Jet à 3 ou 4 réacteurs',
   "ak_heli" => 'Hélicoptère',
   "ak_light" => 'Avion léger',
+  "ak_mil" => 'Jet militaire',
+  "ak_unknown" => 'Type inconnu',
   "ak_narrow" => 'Monocouloir',
   "ak_prop" => 'Turbopropulseur',
   "ak_rear" => 'Jet à réacteurs arrière',

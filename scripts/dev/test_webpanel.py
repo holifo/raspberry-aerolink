@@ -530,6 +530,7 @@ def photos(site, work):
     check(Photos.asked == ['ABC123'], 'the address is asked for only without a registration: it can be wrong')
     check('href="https://www.flightaware.com/resources/registration/DAIPA"' in page('QQ1'), 'without an address the link goes by the registration')
     check('flightaware.com' not in page('QQ2') and 'data-photo' not in page('QQ2'), 'nothing to look for: no link and no photo')
+    check('class="ac unknown"' in page('QQ2') and 'Type unknown' in page('QQ2') and 'class="ac unknown"' in site.get('/flights?q=QQ2')[1], 'an unknown type has a dashed outline that says so')
     check('A320' in page('QQ3') and 'class="ac"' in page('QQ3'), 'an address nobody knows: the type comes from the registration')
     check([r['type'] for r in json.loads(site.get('/flights/data?q=QQ3')[1])['flights']] == ['A320'], 'in the list too')
     db.execute("DELETE FROM flights WHERE flight LIKE 'QQ_'")

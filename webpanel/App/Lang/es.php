@@ -16,6 +16,8 @@ return array(
   "ak_four" => 'Jet de 3 o 4 motores',
   "ak_heli" => 'Helicóptero',
   "ak_light" => 'Avioneta',
+  "ak_mil" => 'Reactor militar',
+  "ak_unknown" => 'Tipo desconocido',
   "ak_narrow" => 'De fuselaje estrecho',
   "ak_prop" => 'Turbohélice',
   "ak_rear" => 'Jet con motores traseros',

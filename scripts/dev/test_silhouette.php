@@ -10,7 +10,8 @@ function box($type) {
 }
 foreach (array('A320' => 'narrow', 'B738' => 'narrow', 'A21N' => 'narrow', 'B77W' => 'wide', 'A359' => 'wide', 'A388' => 'four', 'B744' => 'four', 'MD11' => 'four',
                'CRJ9' => 'rear', 'GLF5' => 'biz', 'AT76' => 'prop', 'DH8D' => 'prop', 'A400' => 'prop', 'C172' => 'light', 'DA42' => 'light', 'EC35' => 'heli',
-               'R135' => 'four', 'P8' => 'narrow', 'A3ST' => 'wide', 'GA7C' => 'biz', 'DHC7' => 'prop', 'C421' => 'light', 'NH90' => 'heli') as $t => $k) {
+               'R135' => 'four', 'P8' => 'narrow', 'A3ST' => 'wide', 'GA7C' => 'biz', 'DHC7' => 'prop', 'C421' => 'light', 'NH90' => 'heli',
+               'F16' => 'mil', 'MIR2' => 'mil', 'RFAL' => 'mil', 'A10' => 'mil', 'U2' => 'mil', 'B52' => 'four', 'FA50' => 'biz', 'E314' => 'light') as $t => $k) {
   check(Silhouette::kind($t) === $k, "$t is $k, not " . var_export(Silhouette::kind($t), true));
 }
 foreach (array('', null, 'ZZZZ', '<b>', 'a320') as $t) {
@@ -29,5 +30,8 @@ check($n > 150, "$n types");
 $len = function ($t) { $b = box($t); return $b[3] - $b[1]; };
 check($len('A319') < $len('A320') && $len('A320') < $len('A321'), 'an A319 is shorter than an A320, and that shorter than an A321');
 check($len('C172') < $len('A320') && $len('A320') < $len('A388'), 'bigger aircraft are drawn bigger');
+$shapes = array_map(function ($t) { return Silhouette::path($t); }, array('F16', 'MIR2', 'RFAL', 'MG21', 'HAWK', 'L39', 'U2'));
+check(count(array_unique($shapes)) === 7, 'each wing shape has its own drawing');
+check(Silhouette::path('A320') !== '' && Silhouette::outline() !== '' && Silhouette::kind('') === '', 'a type nobody knows has an outline, not a kind');
 echo $bad ? "$bad silhouette checks failed\n" : "silhouettes: $n types passed\n";
 exit($bad ? 1 : 0);

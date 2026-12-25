@@ -16,6 +16,8 @@ return array(
   "ak_four" => '三发或四发喷气机',
   "ak_heli" => '直升机',
   "ak_light" => '轻型飞机',
+  "ak_mil" => '军用喷气机',
+  "ak_unknown" => '机型未知',
   "ak_narrow" => '窄体客机',
   "ak_prop" => '涡桨飞机',
   "ak_rear" => '尾吊发动机客机',

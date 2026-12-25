@@ -102,10 +102,10 @@ the sky. Don't use it for navigation.
 ## What is new
 
 <details open>
-<summary><b>1.4: photos, FlightAware and more silhouettes</b></summary>
+<summary><b>1.4 and 1.5: photos, FlightAware and more silhouettes</b></summary>
 
 - A flight's page shows a photo of the aircraft, with its photographer, and links to FlightAware.
-- Silhouettes of 394 aircraft types.
+- Silhouettes of 461 aircraft types, fighters included.
 
 </details>
 

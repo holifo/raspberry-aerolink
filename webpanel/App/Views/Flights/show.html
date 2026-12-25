@@ -8,7 +8,7 @@
   <div class="head-links">{% if flightaware %}<a class="chip away" href="{{ flightaware }}" target="_blank" rel="noopener noreferrer">FlightAware <i class="fas fa-external-link-alt" aria-hidden="true"></i></a>{% endif %}
   <a class="back-link" href="/flights">{{ lang['back_flights'] }}</a></div>
 </div>
-<section class="panel ac-facts">{{ ui.aircraft(f, true) }}<dl class="facts">
+<section class="panel ac-facts">{{ ui.aircraft(f, lang, true) }}<dl class="facts">
   {% for k, v in {'c_flight': f.flight, 'c_reg': f.reg, 'c_model': f.model ? f.model ~ (f.type ? ' (' ~ f.type ~ ')') : f.type, 'c_operator': f.operator, 'c_dest': dest, 'c_hex': f.hex,
                   'c_first': f.first|date(fmt), 'c_last': f.last|date(fmt), 'nav_messages': f.messages, 'c_level': f.best_level is null ? '' : f.best_level|round ~ ' dB'} %}
     {% if v is not null and v is not same as('') %}<div><dt>{{ lang[k] }}</dt><dd>{{ v }}</dd></div>{% endif %}

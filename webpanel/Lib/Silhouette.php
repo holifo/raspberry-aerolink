@@ -6,7 +6,8 @@ namespace Lib;
 # and engines. Our own drawings: no picture set is used. A type that isn't here is not drawn.
 class Silhouette {
   # the kinds the flights list can be filtered by (texts ak_*)
-  const KINDS = array('narrow', 'wide', 'four', 'rear', 'biz', 'prop', 'light', 'heli');
+  const KINDS = array('narrow', 'wide', 'four', 'rear', 'biz', 'prop', 'light', 'heli', 'mil');
+  # (a military jet: also its WINGS)
   # ICAO type, length and span (a helicopter: its rotor) in metres, and the body's width when it isn't its kind's
   const TYPES = array(
     'narrow' => 'A318 31.4 34.1;A319 33.8 35.8;A320 37.6 35.8;A321 44.5 35.8;A19N 33.8 35.8;A20N 37.6 35.8;A21N 44.5 35.8;B37M 35.6 35.9;B38M 39.5 35.9;B39M 42.2 35.9;B3XM 43.8 35.9
@@ -19,7 +20,7 @@ class Silhouette {
     'four' => 'A342 59.4 60.3;A343 63.7 60.3;A345 67.9 63.5;A346 75.4 63.5;A388 72.7 79.8 7.1;B742 70.7 59.6 6.5;B743 70.7 59.6 6.5;B744 70.7 64.4 6.5;B748 76.3 68.4 6.5;B74S 56.3 59.6 6.5;B703 46.6 44.4 3.8
       K35R 41.5 39.9 3.8;E3CF 46.6 44.4 3.8;E3TF 46.6 44.4 3.8;C17 53 51.8 6.9;IL76 46.6 50.5 4.8;IL96 55.3 60.1;A124 69.1 73.3 7.3;B461 26.2 26.3 3.6;B462 28.6 26.3 3.6;B463 31 26.3 3.6;RJ85 28.6 26.3 3.6;RJ1H 31 26.3 3.6
       MD11 61.2 51.7 6;DC10 55.5 50.4 6;L101 54.2 47.3 6
-      R135 41.5 39.9 3.8;K35E 41.5 39.9 3.8;E6 45.8 45.2 3.8;B741 70.7 59.6 6.5;BLCF 71.7 64.4 8.4;C5M 75.5 67.9 7.1;IL86 59.5 48.1 6.1;P1 38 35.4 4',
+      R135 41.5 39.9 3.8;K35E 41.5 39.9 3.8;E6 45.8 45.2 3.8;B741 70.7 59.6 6.5;BLCF 71.7 64.4 8.4;C5M 75.5 67.9 7.1;IL86 59.5 48.1 6.1;P1 38 35.4 4;B52 48.5 56.4 4',
     'rear' => 'CRJ1 26.8 21.2;CRJ2 26.8 21.2;CRJ7 32.5 23.2;CRJ9 36.2 24.9;CRJX 39.1 26.2;E135 26.3 20 2.3;E145 29.9 20 2.3;E45X 29.9 21 2.3;F70 30.9 28.1 3.3;F100 35.5 28.1 3.3;B712 37.8 28.5 3.4;DC93 36.4 28.5 3.4
       MD81 45.1 32.9 3.4;MD82 45.1 32.9 3.4;MD83 45.1 32.9 3.4;MD87 39.8 32.9 3.4;MD88 45.1 32.9 3.4;MD90 46.5 32.9 3.4;B722 46.7 32.9 3.8;T154 47.9 37.6 3.8;YK42 36.4 34.9 3.8
       AJ27 33.5 27.3 3.3;DC91 31.8 27.3 3.4;DC94 38.3 28.5 3.4;DC95 40.7 28.5 3.4;B721 40.6 32.9 3.8;T134 37.1 29 2.9;F28 27.4 23.6 3.3',
@@ -38,12 +39,31 @@ class Silhouette {
     'light' => 'C150 7.3 10.2;C152 7.3 10.2;C172 8.3 11;C182 8.8 11;C206 8.6 11;C208 11.5 15.9 1.6;PC12 14.4 16.3 1.6;SR20 7.9 11.7;SR22 7.9 11.7;P28A 7.2 10.8;DA40 8.1 11.9;TBM7 10.6 12.7;TBM8 10.6 12.7;TBM9 10.7 12.8;BE35 8 10.2;BE36 8.4 10.2
       M20P 8.2 11;DR40 7 8.7;PA46 8.7 13.1;P46T 9 13.1;TB20 7.7 9.8;DA42 8.6 13.4;DA62 9.2 14.6;BE58 9.1 11.5;PA34 8.7 11.9;PA31 9.9 12.4 1.4;P68 9.6 12
       S22T 7.9 11.7;C170 7.6 11;C177 8.4 10.8;C180 7.9 11;C185 7.9 10.9;C210 8.6 11.2;T210 8.6 11.2;P210 8.6 11.2;T206 8.6 11;C72R 8.3 11;C82R 8.8 11;C82S 8.8 11;C82T 8.8 11;P28B 7.5 10.8;P28R 7.5 10.8;PA18 6.9 10.7;PA24 7.6 11;PA32 8.4 11;P32R 8.4 11;PA38 7 10.4;J3 6.8 10.7
-      AA5 6.7 9.6;BE33 7.8 10.2;BE23 7.8 10;DV20 7.3 10.9;COL4 7.7 11;TOBA 7.7 9.9;DHC2 9.2 14.6 1.4;K100 10.4 13.7;M600 9.1 13.2;M700 9.1 13.2;EPIC 10.9 13.1;AT8T 10.9 18;TEX2 10.2 10.2;PC21 11.2 9.1;PC7 9.8 10.4;PC9 10.1 10.1
+      AA5 6.7 9.6;BE33 7.8 10.2;BE23 7.8 10;DV20 7.3 10.9;COL4 7.7 11;TOBA 7.7 9.9;DHC2 9.2 14.6 1.4;K100 10.4 13.7;M600 9.1 13.2;M700 9.1 13.2;EPIC 10.9 13.1;AT8T 10.9 18;TUCA 9.9 11.1;E314 11.3 11.1;KT1 10.3 10.6;TEX2 10.2 10.2;PC21 11.2 9.1;PC7 9.8 10.4;PC9 10.1 10.1
       C310 9.7 11.3;C340 10.5 11.6;C402 11.1 13.5 1.4;C414 11.1 12.5 1.4;C421 11.1 12.5 1.4;BE55 8.8 11.5;BE76 8.9 11.6;PA23 9.5 11.3;PA30 7.7 11;PA44 8.4 11.8;AEST 10.6 11.2;BN2P 10.9 14.9;P06T 8.7 11.4',
     'heli' => 'A109 13 11;A139 16.7 13.8;A169 14.6 12.1;A189 17.6 14.6;EC20 11.5 10;EC30 12.6 10.7;EC35 12.2 10.2;EC45 13 11;EC55 14.3 12.6;EC25 19.5 16.2;AS32 18.7 15.6;AS50 12.9 10.7;AS65 13.7 11.9;B06 11.9 10.2;B407 12.7 10.7;B412 17.1 14
       B429 13.1 11;R22 8.8 7.7;R44 11.7 10.1;R66 11.7 10.1;S76 16 13.4;S92 20.9 17.2;H60 19.8 16.4;UH1 17.4 14.6
       A119 12.9 10.8;AS55 12.9 10.7;B105 11.9 9.8;BK17 13 11;B212 17.5 14.6;B427 13 11.3;B430 15.3 12.8;B505 12.9 11.3;EC75 15.7 14.8;EH10 22.8 18.6;GAZL 12 10.5;H269 9.4 8.2;H500 9.4 8;H53S 30.2 24.1;H64 17.7 14.6;LAMA 12.9 11;LYNX 15.2 12.8;MI8 25.2 21.3
       MI24 21.4 17.3;NH90 19.6 16.3;PUMA 18.2 15;S61 22.2 18.9;TIGR 15.8 13;W3 18.8 15.7',
+    'mil' => 'F16 15 10 1.5 fighter;F18H 17.1 12.3 2.6 fighter;F18S 18.4 13.6 2.8 fighter;F15 19.4 13 3 fighter;F22 18.9 13.6 3 fighter;F35 15.7 10.7 2.4 fighter;VF35 15.6 10.7 2.4 fighter;F5 14.4 8.1 1.5 fighter;T38 14.1 7.7 1.5 fighter
+      F4 19.2 11.7 2.4 fighter;MG29 17.3 11.4 2.6 fighter;SU27 21.9 14.7 3 fighter;SU57 20.1 14.1 3 fighter;MG25 23.8 14 3 fighter;MG31 22.7 13.5 3 fighter;M346 11.5 9.7 1.8 fighter;Y130 11.5 9.8 1.8 fighter;BT7 14.3 9.3 1.6 fighter
+      MIR2 14.4 9.1 1.6 delta;MIRA 15 8.2 1.5 delta;F106 21.6 11.7 2 delta;SB35 15.4 9.4 1.8 delta;LCA 13.2 8.2 1.5 delta;MG21 14.7 7.2 1.4 tailed;A4 12.2 8.4 1.5 tailed
+      EUFI 16 10.9 2.2 canard;RFAL 15.3 10.9 2 canard;SB39 14.1 8.4 1.5 canard;SB37 16.4 10.6 2 canard;KFIR 15.7 8.2 1.6 canard;J10 16.9 9.8 1.7 canard;J20 21.2 13 2.8 canard
+      HAWK 12 9.4 1.4 swept;AJET 12.2 9.1 1.8 swept;MRF1 15.3 8.4 1.6 swept;HAR 14.3 9.3 2 swept;JAGR 16.8 8.7 1.7 swept;TOR 16.7 13.9 2.4 swept;F14 19.1 19.5 3 swept;SU24 22.5 17.6 2.8 swept;MG23 16.7 14 1.8 swept;AMX 13.6 8.9 1.6 swept
+      F86 11.4 11.3 1.5 swept;MG15 10.1 10.1 1.5 swept;MG17 11.3 9.6 1.5 swept;HUNT 14 10.3 1.5 swept;BUC 19.3 13.4 2.4 swept
+      L39 12.1 9.5 1.3 straight;L159 12.7 9.5 1.3 straight;L29 10.8 10.3 1.3 straight;M339 11 10.9 1.3 straight;M345 9.8 8.5 1.2 straight;T33 11.5 11.9 1.4 straight;K8 11.6 9.6 1.3 straight;S211 9.3 8.4 1.2 straight;TS11 11.2 10.1 1.3 straight
+      C101 12.5 10.6 1.3 straight;A37 8.6 10.9 1.5 straight;A10 16.3 17.5 1.5 straight;SU25 15.5 14.4 2 straight;F104 16.7 6.6 1.5 straight;U2 19.2 31.4 1.4 long;Q4 14.5 39.9 1.6 long',
+  );
+  # a military jet's wing and tailplane, as shares of its length: where the leading and the trailing edge are
+  # at the root and at the tip, and for the second pair (a tail, or canards in front) also its share of the span
+  const WINGS = array(
+    'fighter' => array(0.42, 0.75, 0.62, 0.73, 0.82, 0.97, 0.92, 0.99, 0.58),
+    'delta' => array(0.30, 0.88, 0.79, 0.85),
+    'tailed' => array(0.36, 0.74, 0.67, 0.73, 0.81, 0.93, 0.92, 0.97, 0.5),
+    'canard' => array(0.38, 0.90, 0.79, 0.86, 0.22, 0.32, 0.31, 0.34, 0.42),
+    'swept' => array(0.36, 0.60, 0.56, 0.65, 0.83, 0.95, 0.92, 0.98, 0.44),
+    'straight' => array(0.36, 0.57, 0.41, 0.52, 0.83, 0.95, 0.87, 0.94, 0.42),
+    'long' => array(0.36, 0.49, 0.41, 0.46, 0.85, 0.95, 0.88, 0.94, 0.26),
   );
   const WIDTH = array('narrow' => 3.9, 'wide' => 5.7, 'four' => 5.6, 'rear' => 2.7, 'biz' => 2.2, 'prop' => 2.8, 'light' => 1.2, 'heli' => 2);
   const THREE = array('MD11', 'DC10', 'L101');                                # the third engine is in the tail
@@ -58,7 +78,7 @@ class Silhouette {
       foreach (self::TYPES as $kind => $list) {
         foreach (preg_split('/[;\n]\s*/', $list) as $t) {
           $t = explode(' ', $t);
-          $all[$t[0]] = array($kind, (float) $t[1], (float) $t[2], (float) ($t[3] ?? self::WIDTH[$kind]));
+          $all[$t[0]] = array($kind, (float) $t[1], (float) $t[2], (float) ($t[3] ?? self::WIDTH[$kind]), $t[4] ?? '');
         }
       }
     }
@@ -79,8 +99,8 @@ class Silhouette {
     $type = (string) $type;
     if (!isset(self::all()[$type])) { return ''; }
     if (isset($made[$type])) { return $made[$type]; }
-    list($kind, $l, $span, $w) = self::all()[$type];
-    $parts = $kind === 'heli' ? self::helicopter($l, $span) : self::plane($type, $kind, $l, $span, $w);
+    list($kind, $l, $span, $w, $wings) = self::all()[$type];
+    $parts = $kind === 'heli' ? self::helicopter($l, $span) : ($kind === 'mil' ? self::military($type, $l, $span, $w, self::WINGS[$wings]) : self::plane($type, $kind, $l, $span, $w));
     $x = $y = array();
     foreach ($parts as $p) { foreach ($p as $c) { $x[] = $c[0]; $y[] = $c[1]; } }
     $high = max($y) - min($y);
@@ -99,6 +119,34 @@ class Silhouette {
       }, $p)) . 'Z';
     }
     return $made[$type] = $d;
+  }
+
+  # for an aircraft whose type isn't known or isn't drawn: one line around an airliner, shown dashed and never
+  # filled in
+  public static function outline() {
+    $right = array(array(50, 6), array(54, 13), array(54, 34), array(92, 57), array(92, 64), array(54, 54), array(53, 78), array(67, 88), array(67, 93), array(50, 90));
+    $left = array_map(function ($c) { return array(100 - $c[0], $c[1]); }, array_reverse(array_slice($right, 1, -1)));
+    return 'M' . implode('L', array_map(function ($c) { return $c[0] . ' ' . $c[1]; }, array_merge($right, $left))) . 'Z';
+  }
+
+  private static function military($type, $l, $span, $w, $wing) {
+    $h = $w * 0.55;
+    $s = $span / 2;
+    $out = array(array(array(0, 0), array($h * 0.35, $l * 0.07), array($h * 0.65, $l * 0.17), array($h, $l * 0.36), array($h, $l * 0.86), array($h * 0.72, $l * 0.97),
+                       array(-$h * 0.72, $l * 0.97), array(-$h, $l * 0.86), array(-$h, $l * 0.36), array(-$h * 0.65, $l * 0.17), array(-$h * 0.35, $l * 0.07)));
+    $pair = array();
+    foreach (array_chunk($wing, 4) as $i => $c) {
+      if (count($c) < 4) { break; }
+      $x = $i ? $s * $wing[8] : $s;
+      $pair[] = array(array(0, $l * $c[0]), array($x, $l * $c[2]), array($x, $l * $c[3]), array(0, $l * $c[1]));
+    }
+    # the A-10's engines stand beside the body, behind the wing
+    if ($type === 'A10') { $pair[] = self::pod($h + $w * 0.5, $l * 0.58, $w * 0.45, $l * 0.2); }
+    foreach ($pair as $p) {
+      $out[] = $p;
+      $out[] = array_map(function ($c) { return array(-$c[0], $c[1]); }, $p);
+    }
+    return $out;
   }
 
   private static function plane($type, $kind, $l, $span, $w) {

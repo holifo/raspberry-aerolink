@@ -16,6 +16,8 @@ return array(
   "ak_four" => 'Jet a 3 o 4 motori',
   "ak_heli" => 'Elicottero',
   "ak_light" => 'Aereo leggero',
+  "ak_mil" => 'Jet militare',
+  "ak_unknown" => 'Tipo sconosciuto',
   "ak_narrow" => 'A corridoio singolo',
   "ak_prop" => 'Turboelica',
   "ak_rear" => 'Jet con motori in coda',

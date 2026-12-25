@@ -2,6 +2,13 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.5.0 (2026-12-25)
+
+### Added
+- **Fighters and other military jets** have silhouettes, each with its own wing: swept, delta, delta with canards,
+  straight or long. "Military jet" is a kind in the flights filter. 461 types are drawn now.
+- An aircraft whose type is unknown or not drawn shows a **dashed outline** that says so, instead of nothing.
+
 ## Raspberry-AeroLink v1.4.0 (2026-12-25)
 
 ### Added

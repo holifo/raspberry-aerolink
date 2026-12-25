@@ -37,7 +37,7 @@
   <tbody>
   {% for x in flights %}
   <tr>
-    <td class="ac-col">{{ ui.aircraft(x) }}</td>
+    <td class="ac-col">{{ ui.aircraft(x, lang) }}</td>
     <td class="fl-no"><a href="/flights/show?id={{ x.id }}">{{ x.flight ?: x.reg ?: x.hex }}</a>{% if x.new %} <span class="is-first" title="{{ lang['f_new'] }}">{{ lang['f_new_b'] }}</span>{% endif %}</td>
     <td class="num">{{ x.reg }}</td>
     <td class="hide-s" title="{{ x.model }}">{{ x.type }}</td>

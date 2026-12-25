@@ -38,6 +38,7 @@ class View {
       # a message in plain words (Lib\Readable), for pages that may show its text
       $twig->addFunction(new \Twig\TwigFunction('readable', function ($m) use ($lang) { return Readable::of($m, $lang); }));
       # an aircraft from above, as an SVG path; '' for a type without a drawing (Lib\Silhouette)
+      $twig->addFunction(new \Twig\TwigFunction('silhouette_unknown', function () { return Silhouette::outline(); }));
       $twig->addFunction(new \Twig\TwigFunction('silhouette', function ($type) { return Silhouette::path($type); }));
       # asset('/assets/js/x.js') adds the file's modification time, so browsers fetch a
       # changed file after an update instead of using their cached copy

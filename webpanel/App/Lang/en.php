@@ -16,6 +16,8 @@ return array(
   "ak_four" => 'Jet with 3 or 4 engines',
   "ak_heli" => 'Helicopter',
   "ak_light" => 'Light aircraft',
+  "ak_mil" => 'Military jet',
+  "ak_unknown" => 'Type unknown',
   "ak_narrow" => 'Narrow-body jet',
   "ak_prop" => 'Turboprop',
   "ak_rear" => 'Jet with rear engines',

@@ -16,6 +16,8 @@ return array(
   "ak_four" => 'Jet mit 3 oder 4 Triebwerken',
   "ak_heli" => 'Hubschrauber',
   "ak_light" => 'Kleinflugzeug',
+  "ak_mil" => 'Militärjet',
+  "ak_unknown" => 'Typ unbekannt',
   "ak_narrow" => 'Schmalrumpfjet',
   "ak_prop" => 'Turboprop',
   "ak_rear" => 'Jet mit Hecktriebwerken',

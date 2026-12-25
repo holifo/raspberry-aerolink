@@ -1,7 +1,8 @@
 {# how long ago; "now" within two minutes #}
 {% macro ago(ts, now, lang) %}{% set s = max(0, now - ts) %}<span class="{{ s < 120 ? 'now' }}" title="{{ ts|date(constant('Config\\Config::DATETIME_FORMAT')) }}">{% if s < 60 %}{{ lang['ago_s']|replace({'{n}': s}) }}{% elseif s < 3600 %}{{ lang['ago_m']|replace({'{n}': (s / 60)|round(0, 'floor')}) }}{% elseif s < 86400 %}{{ lang['ago_h']|replace({'{n}': (s / 3600)|round(0, 'floor')}) }}{% else %}{{ ts|date(constant('Config\\Config::DATETIME_FORMAT')) }}{% endif %}</span>{% endmacro %}
-{# an aircraft from above, from the page's own <symbol>s, or drawn here with alone #}
-{% macro aircraft(f, alone) %}{% if silhouette(f.type) %}<svg class="ac" viewBox="0 0 100 100" role="img"><title>{{ f.model ?: f.type }}</title>{% if alone %}<path d="{{ silhouette(f.type) }}"/>{% else %}<use href="#ac-{{ f.type }}"/>{% endif %}</svg>{% endif %}{% endmacro %}
+{# an aircraft from above, from the page's own <symbol>s, or drawn here with alone; a dashed
+   outline when its type isn't known or isn't drawn #}
+{% macro aircraft(f, lang, alone) %}{% if silhouette(f.type) %}<svg class="ac" viewBox="0 0 100 100" role="img"><title>{{ f.model ?: f.type }}</title>{% if alone %}<path d="{{ silhouette(f.type) }}"/>{% else %}<use href="#ac-{{ f.type }}"/>{% endif %}</svg>{% else %}<svg class="ac unknown" viewBox="0 0 100 100" role="img"><title>{{ f.model ?: f.type ?: lang['ak_unknown'] }}</title><path d="{{ silhouette_unknown() }}"/></svg>{% endif %}{% endmacro %}
 {% macro level(db) %}{% if db is not null %}<span class="lvl"><i aria-hidden="true" style="--w: {{ max(4, min(100, (db + 50) * 2.5))|round }}%"></i><span class="num">{{ db|round }} dB</span></span>{% endif %}{% endmacro %}
 {% macro messages(list, lang, whose, radio) %}
   {% for m in list %}{% set r = readable(m) %}
