@@ -15,7 +15,7 @@
 .set-tabs a { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px;
   color: var(--pl-dim); font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
 .set-tabs a:hover { text-decoration: none; background: var(--pl-hover); color: inherit; }
-.set-tabs a.active { background: var(--pl-hover); color: inherit; box-shadow: inset 3px 0 0 var(--amber); }
+.set-tabs a.active { background: var(--pl-hover); color: inherit; box-shadow: inset 3px 0 0 var(--brand); }
 .set-tabs a i { width: 18px; text-align: center; opacity: 0.8; }
 .set-tabs .st-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
 .set-tabs .st-n { font-size: 0.72rem; font-weight: 600; color: var(--pl-faint); }
@@ -70,7 +70,7 @@
   .set-tabs { top: 3.6rem; z-index: 6; flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 4px; }
   .set-tabs::-webkit-scrollbar { display: none; }
   .set-tabs a { flex: 0 0 auto; padding: 6px 10px; gap: 7px; }
-  .set-tabs a.active { box-shadow: inset 0 -3px 0 var(--amber); }
+  .set-tabs a.active { box-shadow: inset 0 -3px 0 var(--brand); }
   .set-tabs .st-n { display: none; }
 }
 @media (max-width: 767.98px) {

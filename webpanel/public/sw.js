@@ -1,7 +1,7 @@
 // The phone app's service worker: the site's look is kept for quick starts, the last copy of a few
 // public pages is shown when the station can't be reached, and a tapped notification opens its page.
 // Only KEEP is ever kept: a page that could hold a message's text or needs the sign-in never is.
-const CACHE = 'al1-v1';
+const CACHE = 'al1-v2';
 const OFFLINE = '/offline.html';
 const KEEP = ['/', '/flights', '/statistics', '/about'];
 

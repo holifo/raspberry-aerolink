@@ -72,6 +72,7 @@ html[data-theme="dark"] .form-control:focus { background-color: #0f1724; color: 
 /* site.css links that should keep the text colour, not the link blue */
 html[data-theme="dark"] .pager a, html[data-theme="dark"] .pager a:hover,
 html[data-theme="dark"] .subnav a.active, html[data-theme="dark"] .subnav a:hover { color: #dbe4ee; }
+html[data-theme="dark"] .fl-no a, html[data-theme="dark"] a.chip, html[data-theme="dark"] a.was { color: #dbe4ee; }
 html[data-theme="dark"] .subnav a, html[data-theme="dark"] .back-link { color: #8fa3b8; }
 
 /* language menu */

@@ -2,6 +2,15 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.5.1 (2026-12-25)
+
+### Changed
+- **A new logo**, the same left and right: the aircraft flies straight above the station and its waves. The app's
+  icon, the browser tab's and the README's are made from it, and it stands in the menu on wide screens.
+- A chart's highest value stands above the bars instead of behind them.
+- In dark mode, flights and filter buttons are in the text's colour; blue is for links and what is selected.
+- The flights filters fit on one line on a small computer screen, and Settings uses the panel's blue.
+
 ## Raspberry-AeroLink v1.5.0 (2026-12-25)
 
 ### Added

@@ -33,7 +33,8 @@
 
     <title>Raspberry-AeroLink · {{ constant('Config\\Config::STATION_TITLE') }}</title>
 
-    <link rel="shortcut icon" href="/assets/web_img/favicon.ico" type="image/x-icon"/>
+    <link rel="icon" href="{{ asset('/assets/web_img/favicon.ico') }}" sizes="16x16 32x32 48x48">
+    <link rel="icon" href="{{ asset('/assets/web_img/icon.svg') }}" type="image/svg+xml">
     <link rel="manifest" href="/about/manifest">
     <meta name="description" content="{{ lang['og_text'] }}">
     <meta property="og:type" content="website">
@@ -42,7 +43,7 @@
     <meta property="og:description" content="{{ lang['og_text'] }}">
     {% if site_url %}<meta property="og:url" content="{{ site_url }}{{ page_path }}">
     <meta property="og:image" content="{{ site_url }}/assets/web_img/icon-512.png">{% endif %}
-    <link rel="apple-touch-icon" href="/assets/web_img/apple-touch-icon.png">
+    <link rel="apple-touch-icon" href="{{ asset('/assets/web_img/apple-touch-icon.png') }}">
     <meta name="theme-color" content="#343a40">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="AeroLink">
@@ -50,6 +51,7 @@
   <body>
     <header class="mb-3">
       <div class="navbar navbar-expand navbar-dark bg-dark">
+        <a class="nav-mark" href="/" tabindex="-1" aria-hidden="true"><svg viewBox="-38 -38 76 76" width="34" height="34">{% include 'mark.svg' %}</svg></a>
         <ul class="navbar-nav mr-auto">
           {% for p, ic in {'flights': 'fa-plane', 'live': 'fa-broadcast-tower', 'messages': 'fa-comment-dots', 'map': 'fa-map-marked-alt', 'statistics': 'fa-chart-bar', 'about': 'fa-info-circle'} %}
           <li class="nav-item {% if page == p %} active {% endif %}">
