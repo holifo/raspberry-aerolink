@@ -55,6 +55,10 @@ PUBLIC_DATA = ['/live/spectrum', '/flights/data', '/flights/data?q=A3', '/flight
 PRIVATE = ['/messages', '/messages?kind=cpdlc', '/admin/settings', '/admin/security', '/admin/analytics', '/admin/analytics?days=7', '/admin/log']
 LANGS = ['en', 'de', 'fr', 'it', 'es', 'gr', 'cn', 'hi', 'ar']
 SECRET = 'SECRETTEXT'
+# the station's time zone, for the checks' own days too. Another one tries another hour of the day (Etc/GMT+5)
+ZONE = os.environ.get('AL1_TEST_ZONE', 'Europe/Athens')
+os.environ['TZ'] = ZONE
+time.tzset()
 failures = []
 
 
@@ -161,7 +165,7 @@ def prepare(work, password='geheim-123'):
     data['admin_password'] = password
     v = render_config.variables(data)
     v.update(db_file=str(work / 'panel.db'), live_path=str(work / 'live'), spectrum_path=str(work / 'run'), log_file=str(work / 'output.log'), aerolink_home=str(REPO), target_user=getpass.getuser(),
-             system_timezone={'stdout': 'Europe/Athens'})
+             system_timezone={'stdout': ZONE})
     (wp / 'Config').mkdir()
     (wp / 'Config/Config.php').write_text(render_config.render('php', v))
     return wp
@@ -237,7 +241,8 @@ def checks(site, work):
     check(data('sort=;DROP&dir=x') == data(''), 'an odd sort is the usual order')
     check({r['type'] for r in data('ac=wide&q=-')} == {'B77W'} and data('ac=heli&q=-') == [], 'filter by kind of aircraft')
     check({r['operator'] for r in data('op=easyJet&q=-')} == {'easyJet'}, 'filter by operator')
-    both = data('q=Aegean&day=' + day)
+    # a day that has such a flight: early in the morning yesterday may have none
+    both = data('q=Aegean&day=' + time.strftime('%Y-%m-%d', time.localtime(data('q=Aegean')[0]['last'])))
     check(both and len(both) < len(data('q=Aegean')) and all(r['operator'] == 'Aegean Airlines' for r in both), 'a search within a day')
     db = sqlite3.connect(work / 'panel.db')
     check({r['id'] for r in data('pos=1&q=-')} == {r[0] for r in db.execute('SELECT DISTINCT flight_id FROM positions')} != {r['id'] for r in data('q=-')}, 'only flights with a position')
