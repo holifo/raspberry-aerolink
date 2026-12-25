@@ -229,7 +229,7 @@ class Security {
             . "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://code.jquery.com; "
             . "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://use.fontawesome.com; "
             . "font-src 'self' data: https://use.fontawesome.com https://cdn.jsdelivr.net; "
-            . "img-src 'self' data: https://tile.openstreetmap.org; "
+            . "img-src 'self' data: https://tile.openstreetmap.org https://airport-data.com https://www.airport-data.com; "
             . "connect-src 'self' https://cdn.jsdelivr.net; "              # Admin > Analytics: the world map
             . "worker-src 'self'; manifest-src 'self'; "
             . "frame-ancestors 'self'; "

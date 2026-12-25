@@ -80,6 +80,7 @@ the noise, not for the strongest signal. Signed in, that page also says when the
 | Setting | Default | |
 |---|---|---|
 | `page_analytics` | on | Counts the public pages' views for Admin > Analytics, without keeping addresses. Also needed for the countries on Admin > Security. |
+| `aircraft_photos` | on | A [photo](webpanel.md#flights) of the aircraft on a flight's page, from airport-data.com, which gets the aircraft's registration. |
 | `backup_dir` | empty | The folder of a USB stick or network share for the nightly [backup](backups.md). |
 | `backup_keep` | 7 | How many backups stay. |
 | `update_check` | on | Looks for a newer version on GitHub once a day. Nothing is installed by itself. |

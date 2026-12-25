@@ -7,8 +7,11 @@ namespace App\Models;
 class Flights extends \Lib\Model {
   const LIMIT = 300;
   const RECENT_HOURS = 12;
+  # what the aircraft database has under the address, or, when it doesn't know that, under the registration
+  # the aircraft sent
+  const AIRCRAFT = 'a.hex = COALESCE((SELECT hex FROM aircraft WHERE hex = f.hex), (SELECT hex FROM aircraft WHERE reg = f.reg))';
   const FIELDS = 'f.id, f.hex, f.flight, COALESCE(f.reg, a.reg) AS reg, f.dest, f.first, f.last, f.messages, f.best_level,
-                  a.type, a.model, a.operator FROM flights f LEFT JOIN aircraft a ON a.hex = f.hex';
+                  a.type, a.model, a.operator FROM flights f LEFT JOIN aircraft a ON ' . self::AIRCRAFT;
   public $more = false;      # there were more than LIMIT
 
   protected function all($sql, $bind = array()) {
@@ -89,7 +92,7 @@ class Flights extends \Lib\Model {
   public function operators($f) {
     $bind = array();
     $w = $this->where($f, $bind);
-    return array_column($this->all("SELECT DISTINCT a.operator FROM flights f JOIN aircraft a ON a.hex = f.hex WHERE a.operator <> '' AND $w
+    return array_column($this->all("SELECT DISTINCT a.operator FROM flights f JOIN aircraft a ON " . self::AIRCRAFT . " WHERE a.operator <> '' AND $w
                                     ORDER BY a.operator COLLATE NOCASE LIMIT 500", $bind), 'operator');
   }
 
@@ -104,7 +107,10 @@ class Flights extends \Lib\Model {
   }
 
   public function one($id) {
-    return $this->all('SELECT ' . self::FIELDS . ' WHERE f.id = :id', array(':id' => $id))[0] ?? null;
+    $f = $this->all('SELECT a.reg AS known, ' . self::FIELDS . ' WHERE f.id = :id', array(':id' => $id))[0] ?? null;
+    # some aircraft send their registration without the hyphen
+    if ($f && $f['known'] && str_replace('-', '', $f['known']) === $f['reg']) { $f['reg'] = $f['known']; }
+    return $f;
   }
 
   public function positions($id) {
@@ -118,7 +124,7 @@ class Flights extends \Lib\Model {
   public function tracks($since) {
     $out = array();
     foreach ($this->all('SELECT p.flight_id, p.ts, p.lat, p.lon, p.alt, p.coarse, f.flight, COALESCE(f.reg, a.reg) AS reg, a.type
-                         FROM positions p JOIN flights f ON f.id = p.flight_id LEFT JOIN aircraft a ON a.hex = f.hex
+                         FROM positions p JOIN flights f ON f.id = p.flight_id LEFT JOIN aircraft a ON ' . self::AIRCRAFT . '
                          WHERE p.ts >= :t ORDER BY p.ts DESC LIMIT 5000', array(':t' => $since)) as $r) {
       $id = $r['flight_id'];
       if (!isset($out[$id])) { $out[$id] = array('id' => $id, 'flight' => $r['flight'], 'reg' => $r['reg'], 'type' => $r['type'], 'shape' => \Lib\Silhouette::path($r['type']), 'at' => array()); }

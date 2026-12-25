@@ -56,6 +56,12 @@ body .fl-table th a:hover { color: var(--brand); }
 .ac-facts { display: flex; gap: 22px; align-items: center; }
 .ac-facts .ac { width: 112px; height: 112px; flex: none; }
 .ac-facts .facts { flex: 1; }
+.ac-photo { flex: none; width: 200px; margin: 0; }
+.ac-photo img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.ac-photo a, .ac-photo a:hover, .ac-photo figcaption { color: var(--pl-dim); }
+.ac-photo figcaption { margin-top: 4px; font-size: .74rem; overflow-wrap: anywhere; }
+.head-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.away i { font-size: .75em; margin-inline-start: 4px; }
 .ac-mark svg { display: block; width: 40px; height: 40px; fill: var(--bar); stroke: #fff; stroke-width: 5; paint-order: stroke; stroke-linejoin: round; }
 .tools select { width: auto; max-width: 190px; }
 .tick { margin: 0; display: inline-flex; gap: 6px; align-items: center; }
@@ -81,6 +87,7 @@ body .fl-table th a:hover { color: var(--brand); }
   .ac-facts { display: block; }
   .ac-facts .ac { width: 84px; height: 84px; margin: 0 auto 6px; }
   .ac-facts .facts { grid-template-columns: 1fr 1fr; }
+  .ac-photo { margin: 14px auto 0; }
   .fl-table .ac-col { width: 34px; padding-inline: 2px 0; }
   .fl-table .ac { width: 32px; height: 32px; }
   .fl-table th i { display: none; }

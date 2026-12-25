@@ -81,6 +81,7 @@ FORM = [
     ('discord_alerts', '', 'Station alerts', 'A message when the station needs a look (not listening, a missing RTL-SDR, hours of silence, a full disk, a hot {machine}, a failed backup) and when it is fine again. Never the text of an aircraft\'s message.'),
   ]),
   ('housekeeping', [
+    ('aircraft_photos', '', 'Aircraft photos', 'A photo of the aircraft on a flight\'s page, from airport-data.com. The station sends it the aircraft\'s registration, and the visitor\'s browser loads the picture from there.'),
     ('page_analytics', '', 'Page analytics', 'Count the public pages\' views for Admin > Analytics, in the station\'s own database: no addresses kept, nothing sent anywhere.'),
     ('backup_dir', '', 'Backup folder', 'A mounted USB stick or network share for a nightly backup of the database and the settings (empty = none).'),
     ('backup_keep', '', 'Backups kept', 'The newest ones stay.'),

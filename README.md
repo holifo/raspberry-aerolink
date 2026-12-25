@@ -102,6 +102,14 @@ the sky. Don't use it for navigation.
 ## What is new
 
 <details open>
+<summary><b>1.4: photos, FlightAware and more silhouettes</b></summary>
+
+- A flight's page shows a photo of the aircraft, with its photographer, and links to FlightAware.
+- Silhouettes of 394 aircraft types.
+
+</details>
+
+<details>
 <summary><b>1.3: a phone app, more statistics, alerts and backups</b></summary>
 
 - Install the web panel on your phone's home screen, with notifications if you want them.
@@ -197,7 +205,7 @@ Raspberry-SatWX 1.9.0 and Raspberry-Downlink 1.13.0 or newer beside it. See
 
 **The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light or dark)
 - **Flights:** number, registration, type, operator, signal and a silhouette of the aircraft. Sort by any column, filter by day, kind of aircraft, operator or position, download as CSV. Aircraft heard for the first time are marked.
-- **A flight:** its details, track, signal, messages and the same aircraft's other flights.
+- **A flight:** its details, a photo, a link to FlightAware, its track, signal, messages and the same aircraft's other flights.
 - **Live:** a moving spectrum and waterfall of the band, the signal on every channel, the newest messages as they arrive, and a check of the gain and the antenna.
 - **Messages:** each with a sentence in plain words and the original under it. Formats only the airline can read are shown as they are.
 - **Map:** aircraft pointing the way they fly, exact positions as dots, rough ones as 11 km circles.

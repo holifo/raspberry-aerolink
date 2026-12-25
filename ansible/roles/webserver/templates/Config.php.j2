@@ -18,6 +18,9 @@ class Config {
   # count the public pages' views (Lib\Analytics)
   const PAGE_ANALYTICS = {{ 'true' if page_analytics else 'false' }};
 
+  # a photo of the aircraft on a flight's page (Lib\Photo)
+  const AIRCRAFT_PHOTOS = {{ 'true' if aircraft_photos else 'false' }};
+
   const BACKUPS = {{ 'true' if backup_dir else 'false' }};
 
   const LANG = '{{ lang_setting }}';

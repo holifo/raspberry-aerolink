@@ -9,7 +9,8 @@ function box($type) {
   return array(min($m[1]), min($m[2]), max($m[1]), max($m[2]));
 }
 foreach (array('A320' => 'narrow', 'B738' => 'narrow', 'A21N' => 'narrow', 'B77W' => 'wide', 'A359' => 'wide', 'A388' => 'four', 'B744' => 'four', 'MD11' => 'four',
-               'CRJ9' => 'rear', 'GLF5' => 'biz', 'AT76' => 'prop', 'DH8D' => 'prop', 'A400' => 'prop', 'C172' => 'light', 'DA42' => 'light', 'EC35' => 'heli') as $t => $k) {
+               'CRJ9' => 'rear', 'GLF5' => 'biz', 'AT76' => 'prop', 'DH8D' => 'prop', 'A400' => 'prop', 'C172' => 'light', 'DA42' => 'light', 'EC35' => 'heli',
+               'R135' => 'four', 'P8' => 'narrow', 'A3ST' => 'wide', 'GA7C' => 'biz', 'DHC7' => 'prop', 'C421' => 'light', 'NH90' => 'heli') as $t => $k) {
   check(Silhouette::kind($t) === $k, "$t is $k, not " . var_export(Silhouette::kind($t), true));
 }
 foreach (array('', null, 'ZZZZ', '<b>', 'a320') as $t) {

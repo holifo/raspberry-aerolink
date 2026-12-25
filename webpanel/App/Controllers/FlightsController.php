@@ -80,6 +80,20 @@ class FlightsController extends \Lib\Controller {
     self::json(\Lib\Station::status());
   }
 
+  # where the aircraft's photo is, for photo.js
+  public function photoAction($args) {
+    $id = self::text($args, 'id');
+    $f = ctype_digit($id) ? $this->loadModel('Flights')->one((int) $id) : null;
+    self::json((object) ($f ? \Lib\Photo::of($f['hex'], $f['reg']) : array()));
+  }
+
+  # the aircraft at FlightAware: by its address, else by its registration
+  private static function flightaware($f) {
+    if (preg_match('/^[0-9A-F]{6}$/Di', (string) $f['hex'])) { return 'https://www.flightaware.com/live/modes/' . $f['hex'] . '/redirect'; }
+    $reg = preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $f['reg']));
+    return $reg === '' ? '' : 'https://www.flightaware.com/resources/registration/' . $reg;
+  }
+
   public function showAction($args) {
     $model = $this->loadModel('Flights');
     $id = self::text($args, 'id');
@@ -102,6 +116,7 @@ class FlightsController extends \Lib\Controller {
     View::renderTemplate('Flights/show.html', array(
       'page' => 'flights', 'f' => $f, 'positions' => $model->positions($f['id']), 'levels' => $model->levels($f['id']),
       'before' => $model->before($f), 'dest' => \Lib\Airports::name((string) $f['dest']),
+      'flightaware' => self::flightaware($f), 'photo' => \Config\Config::AIRCRAFT_PHOTOS && \Lib\Photo::known($f['hex'], $f['reg']),
       'messages' => $messages, 'm' => $m, 'kinds' => $read ? \App\Models\Messages::KINDS : array(),
       'keep_days' => \Config\Config::KEEP_DAYS));
   }

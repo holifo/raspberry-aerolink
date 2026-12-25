@@ -79,10 +79,12 @@ discord_alerts: true
 # ---- housekeeping ----------------------------------------------------------------------------
 # page_analytics: count the public pages' views for Admin > Analytics, in the station's own database:
 #                 no addresses kept, nothing sent anywhere
+# aircraft_photos: a photo of the aircraft on a flight's page, from airport-data.com (docs/webpanel.md)
 # backup_dir:     a mounted USB stick or network share for a nightly backup (docs/backups.md); empty = none
 # backup_keep:    the newest backups that stay
 # update_check:   look for a newer version on GitHub once a day (nothing is installed by itself)
 page_analytics: true
+aircraft_photos: true
 backup_dir: ""
 backup_keep: 7
 update_check: true

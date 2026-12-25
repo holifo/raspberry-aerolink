@@ -182,6 +182,9 @@
     "page_analytics": {
       "type": "boolean"
     },
+    "aircraft_photos": {
+      "type": "boolean"
+    },
     "backup_dir": {
       "type": "string",
       "pattern": "^(/[A-Za-z0-9._/ -]*)?$"
@@ -193,6 +196,7 @@
     }
   },
   "required": [
+    "aircraft_photos",
     "acars_bias_tee",
     "acars_channels",
     "acars_gain",

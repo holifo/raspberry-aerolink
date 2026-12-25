@@ -2,6 +2,19 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.4.0 (2026-12-25)
+
+### Added
+- **A photo of the aircraft** on a flight's page, from airport-data.com, with the photographer's name and a link
+  to the photo's page. `aircraft_photos` in Admin > Settings switches it off.
+- **FlightAware:** a link on a flight's page opens the same aircraft there.
+- **Silhouettes** of 394 aircraft types instead of 235: the RC-135, P-8, business jets, turboprops, light
+  aircraft, helicopters and more.
+
+### Changed
+- An aircraft whose address isn't in the aircraft database gets its type, operator and silhouette from the
+  registration it sent.
+
 ## Raspberry-AeroLink v1.3.0 (2026-12-24)
 
 What Raspberry-SatWX and Raspberry-Downlink have and AeroLink lacked.

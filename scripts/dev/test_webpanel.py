@@ -13,6 +13,7 @@ import base64
 import csv
 import getpass
 import http.client
+import http.server
 import io
 import json
 import os
@@ -25,6 +26,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.parse
 from dataclasses import replace
@@ -51,7 +53,7 @@ LIBS = {
 }
 PUBLIC = ['/', '/flights', '/flights?q=aegean', '/flights?day={day}', '/flights/show?id=1', '/flights/show?id=2', '/map',
           '/statistics', '/statistics?days=7', '/statistics?days=365', '/about', '/live', '/admin/login']
-PUBLIC_DATA = ['/live/spectrum', '/flights/data', '/flights/data?q=A3', '/flights/status', '/map/data?hours=24', '/live/data', '/about/news', '/about/manifest']
+PUBLIC_DATA = ['/live/spectrum', '/flights/data', '/flights/data?q=A3', '/flights/status', '/map/data?hours=24', '/live/data', '/flights/photo?id=1', '/about/news', '/about/manifest']
 PRIVATE = ['/messages', '/messages?kind=cpdlc', '/admin/settings', '/admin/security', '/admin/analytics', '/admin/analytics?days=7', '/admin/log']
 LANGS = ['en', 'de', 'fr', 'it', 'es', 'gr', 'cn', 'hi', 'ar']
 SECRET = 'SECRETTEXT'
@@ -475,6 +477,65 @@ def admin_pages(site, work):
     check('full' not in Site(site.port).get('/about')[1].split('app.min')[0] or 'The disk is' not in Site(site.port).get('/about')[1], 'the problems are the admin\'s')
 
 
+class Photos(http.server.BaseHTTPRequestHandler):
+    """Stands in for airport-data.com: answers by registration, and counts what it is asked"""
+    asked = []
+
+    def do_GET(self):
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
+        reg = q.get('r', '')
+        Photos.asked.append(q.get('m', '') + reg)              # one of the two
+        at = 'https://airport-data.com/'
+        good = {'image': at + 'images/aircraft/thumbnails/1.jpg', 'link': at + 'aircraft/photo/1', 'photographer': 'Ann <b>Onym'}
+        code, out = {'SX-DVG': (200, {'status': 200, 'count': 1, 'data': [good]}),
+                     'G-EZBZ': (200, {'status': 200, 'count': 1, 'data': [dict(good, image='https://evil.example/1.jpg')]}),
+                     'D-AIPA': (200, {'status': 200, 'count': 1, 'data': [dict(good, link='javascript:alert(1)//airport-data.com/')]}),
+                     'TC-JVB': (500, {})}.get(reg, (404, {'status': 404, 'error': 'Aircraft thumbnail not found.'}))
+        body = json.dumps(out).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+def photos(site, work):
+    print('Photos and FlightAware')
+    db = sqlite3.connect(work / 'panel.db', timeout=5)
+    flight = lambda reg: db.execute('SELECT MAX(id) FROM flights WHERE reg = ?', (reg,)).fetchone()[0]
+    photo = lambda reg: json.loads(site.get('/flights/photo?id=%s' % flight(reg))[1])
+    Photos.asked.clear()
+    db.execute('DELETE FROM photos')
+    db.commit()
+    first = photo('SX-DVG')
+    check(first == {'image': 'https://airport-data.com/images/aircraft/thumbnails/1.jpg', 'link': 'https://airport-data.com/aircraft/photo/1', 'author': 'Ann <b>Onym'}, 'a photo with its page and photographer')
+    check(photo('SX-DVG') == first and Photos.asked == ['SX-DVG'], 'it is asked for once')
+    check(photo('G-EZBZ') == {} and photo('D-AIPA') == {}, 'an address elsewhere is not used')
+    check(photo('EI-DWL') == {} and photo('EI-DWL') == {} and Photos.asked.count('EI-DWL') == 1, 'no photo is remembered too')
+    check(photo('TC-JVB') == {}, 'the photo site is down')
+    kept = dict(db.execute('SELECT aircraft, until - strftime(\'%s\') FROM photos'))
+    check(kept['TC-JVB'] <= 900 < 86400 < kept['EI-DWL'] < kept['SX-DVG'], 'and is asked again soon, not at every view')
+    check(site.get('/flights/photo?id=999999')[1] == '{}' and site.get('/flights/photo')[1] == '{}', 'no such flight')
+    html = site.get('/flights/show?id=%s' % flight('SX-DVG'))[1]
+    check('href="https://www.flightaware.com/live/modes/4691A2/redirect"' in html and 'data-photo="' in html, 'the flight page has the link and room for the photo')
+    db.execute("INSERT INTO flights (hex, flight, reg, first, last, messages) VALUES ('', 'QQ1', 'D-AIPA', 1, 1, 0), ('', 'QQ2', NULL, 1, 1, 0), ('E48C69', 'QQ3', 'D-AIPA', 1, 1, 0), ('4691A2', 'QQ4', 'SXDVG', 1, 1, 0), ('ABC123', 'QQ5', NULL, 1, 1, 0)")
+    db.commit()
+    number = lambda no: db.execute('SELECT id FROM flights WHERE flight = ?', (no,)).fetchone()[0]
+    page = lambda no: site.get('/flights/show?id=%s' % number(no))[1]
+    Photos.asked.clear()
+    check(json.loads(site.get('/flights/photo?id=%s' % number('QQ4'))[1]) == first and Photos.asked == [], 'a registration sent without its hyphen is the same aircraft')
+    site.get('/flights/photo?id=%s' % number('QQ5'))
+    check(Photos.asked == ['ABC123'], 'the address is asked for only without a registration: it can be wrong')
+    check('href="https://www.flightaware.com/resources/registration/DAIPA"' in page('QQ1'), 'without an address the link goes by the registration')
+    check('flightaware.com' not in page('QQ2') and 'data-photo' not in page('QQ2'), 'nothing to look for: no link and no photo')
+    check('A320' in page('QQ3') and 'class="ac"' in page('QQ3'), 'an address nobody knows: the type comes from the registration')
+    check([r['type'] for r in json.loads(site.get('/flights/data?q=QQ3')[1])['flights']] == ['A320'], 'in the list too')
+    db.execute("DELETE FROM flights WHERE flight LIKE 'QQ_'")
+    db.commit()
+
+
 def statistics(site, work):
     print('Statistics')
     db = sqlite3.connect(work / 'panel.db', timeout=5)
@@ -541,8 +602,10 @@ def main():
         with socket.socket() as s:
             s.bind(('127.0.0.1', 0))
             port = s.getsockname()[1]
+        stand_in = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Photos)
+        threading.Thread(target=stand_in.serve_forever, daemon=True).start()
         php = subprocess.Popen(['php', '-S', '127.0.0.1:%d' % port, '-t', str(wp / 'public')], stdout=subprocess.DEVNULL,
-                               stderr=open(work / 'php.log', 'w'), env=dict(os.environ, PHP_CLI_SERVER_WORKERS='4'))
+                               stderr=open(work / 'php.log', 'w'), env=dict(os.environ, PHP_CLI_SERVER_WORKERS='4', AL1_PHOTO_API='http://127.0.0.1:%d/' % stand_in.server_port))
         for _ in range(50):
             try:
                 socket.create_connection(('127.0.0.1', port), 0.2).close()
@@ -551,6 +614,7 @@ def main():
                 time.sleep(0.1)
         site = Site(port)
         app(site, wp)
+        photos(site, work)
         analytics(site, work, wp)
         statistics(site, work)
         checks(site, work)

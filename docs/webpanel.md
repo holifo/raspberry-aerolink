@@ -21,7 +21,12 @@ The flights heard in the last 12 hours, newest first, up to 300 at a time.
 - **CSV** downloads the list with the same search, filters and order, up to 5000 flights.
 - **new** marks an aircraft your station had never heard before. It starts after the station's first
   week, because until then almost every aircraft is new.
-- The **silhouette** is drawn from the length and span of 235 aircraft types. Other types have none.
+- The **silhouette** is drawn from the length and span of 394 aircraft types. Other types have none.
+- **FlightAware**, on a flight's page, opens the same aircraft at FlightAware, where it is now or was last.
+- **Photo**, on a flight's page: of the same registration, from [airport-data.com](https://airport-data.com), with its
+  photographer. A click opens the photo's page. The station asks for it when a flight is opened, remembers
+  where it is for 30 days and never keeps the picture: the visitor's browser loads that from airport-data.com.
+  Not every aircraft has one. [`aircraft_photos`](settings.md#housekeeping) switches it off.
 
 The list refreshes every ten seconds; a search or an earlier day once a minute. Open a flight for its
 details, track, signal, messages and the same aircraft's other flights.

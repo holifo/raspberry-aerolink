@@ -5,14 +5,15 @@
 {% block body %}
 <div class="page-head">
   <h1 class="page-title">{{ f.flight ?: f.reg ?: f.hex }}<small>{{ f.operator }}</small></h1>
-  <a class="back-link" href="/flights">{{ lang['back_flights'] }}</a>
+  <div class="head-links">{% if flightaware %}<a class="chip away" href="{{ flightaware }}" target="_blank" rel="noopener noreferrer">FlightAware <i class="fas fa-external-link-alt" aria-hidden="true"></i></a>{% endif %}
+  <a class="back-link" href="/flights">{{ lang['back_flights'] }}</a></div>
 </div>
 <section class="panel ac-facts">{{ ui.aircraft(f, true) }}<dl class="facts">
   {% for k, v in {'c_flight': f.flight, 'c_reg': f.reg, 'c_model': f.model ? f.model ~ (f.type ? ' (' ~ f.type ~ ')') : f.type, 'c_operator': f.operator, 'c_dest': dest, 'c_hex': f.hex,
                   'c_first': f.first|date(fmt), 'c_last': f.last|date(fmt), 'nav_messages': f.messages, 'c_level': f.best_level is null ? '' : f.best_level|round ~ ' dB'} %}
     {% if v is not null and v is not same as('') %}<div><dt>{{ lang[k] }}</dt><dd>{{ v }}</dd></div>{% endif %}
   {% endfor %}
-</dl></section>
+</dl>{% if photo %}<figure class="ac-photo" data-photo="{{ f.id }}" data-name="{{ f.reg ?: f.hex }}" hidden></figure>{% endif %}</section>
 {% if positions or levels|length > 1 %}
 <div class="two">
   {% if positions %}<section class="panel"><h2>{{ lang['fl_track'] }}</h2>
@@ -61,6 +62,6 @@
   <div class="chips">{% for b in before %}<a class="was" href="/flights/show?id={{ b.id }}"><b>{{ b.flight ?: f.reg ?: f.hex }}</b> <span class="num">{{ b.first|date('d/m/Y H:i') }}</span></a>{% endfor %}</div>
 </section>{% endif %}
 {% endblock %}
-{% block js_includes %}<script src="{{ asset('/assets/js/filters.js') }}"></script>{% if positions %}
+{% block js_includes %}{% if photo %}<script src="{{ asset('/assets/js/photo.js') }}"></script>{% endif %}<script src="{{ asset('/assets/js/filters.js') }}"></script>{% if positions %}
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script src="{{ asset('/assets/js/map.js') }}"></script>{% endif %}{% endblock %}
