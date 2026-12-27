@@ -32,7 +32,7 @@
 <table class="fl-table">
   <thead><tr>
     <th scope="col" class="ac-col"><span class="sr-only">{{ lang['c_model'] }}</span></th>{{ t.head(heads.flight, lang['c_flight']) }}{{ t.head(heads.reg, lang['c_reg']) }}{{ t.head(heads.type, lang['c_type'], 'hide-s') }}
-    {{ t.head(heads.operator, lang['c_operator']) }}{{ t.head(heads.last, lang['c_last']) }}{{ t.head(heads.messages, lang['nav_messages'], 'end hide-s') }}{{ t.head(heads.level, lang['c_level'], 'hide-s') }}
+    {{ t.head(heads.operator, lang['c_operator']) }}<th scope="col" class="hide-m">{{ lang['c_dest'] }}</th>{{ t.head(heads.last, lang['c_last']) }}{{ t.head(heads.messages, lang['nav_messages'], 'end hide-s') }}{{ t.head(heads.level, lang['c_level'], 'hide-s') }}
   </tr></thead>
   <tbody>
   {% for x in flights %}
@@ -42,6 +42,7 @@
     <td class="num">{{ x.reg }}</td>
     <td class="hide-s" title="{{ x.model }}">{{ x.type }}</td>
     <td class="op">{{ x.operator }}</td>
+    <td class="op hide-m" title="{{ city(x.dest) ? x.dest }}">{{ city(x.dest) }}</td>
     <td class="num">{{ ui.ago(x.last, now, lang) }}</td>
     <td class="num end hide-s">{{ x.messages }}</td>
     <td class="hide-s">{{ ui.level(x.best_level) }}</td>

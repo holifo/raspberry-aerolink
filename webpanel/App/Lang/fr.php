@@ -267,6 +267,7 @@ return array(
   "s_cover_hint" => 'L\'appareil le plus lointain entendu dans chaque direction. Un vide peut venir d\'une colline, d\'un bâtiment ou d\'une absence de trafic.',
   "s_day_flights" => 'Vols par jour',
   "s_day_messages" => 'Messages par jour',
+  "s_dests" => 'Destinations les plus fréquentes',
   "s_far" => 'Le plus loin',
   "s_flights" => 'Vols aujourd\'hui',
   "s_hourly" => 'Messages par heure',

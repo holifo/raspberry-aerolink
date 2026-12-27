@@ -267,6 +267,7 @@ return array(
   "s_cover_hint" => 'The farthest aircraft heard in each direction. A gap can be a hill or a building in the way, or just no air traffic there.',
   "s_day_flights" => 'Flights per day',
   "s_day_messages" => 'Messages per day',
+  "s_dests" => 'Most common destinations',
   "s_far" => 'Farthest',
   "s_flights" => 'Flights today',
   "s_hourly" => 'Messages per hour',

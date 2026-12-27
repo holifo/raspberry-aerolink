@@ -19,7 +19,7 @@
     label: "{{ item.path }}"
 
 - name: Database
-  shell: "/usr/bin/sqlite3 -cmd '.timeout 10000' {{ db_file }} < {{ aerolink_home }}/db_migrations/00_schema.sql"
+  shell: "cat {{ aerolink_home }}/db_migrations/*.sql | /usr/bin/sqlite3 -bail -cmd '.timeout 10000' {{ db_file }}"
   changed_when: false
 
 - name: Cron jobs

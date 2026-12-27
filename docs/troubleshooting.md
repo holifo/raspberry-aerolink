@@ -15,7 +15,7 @@ journalctl -u al1-listen -n 50
 | **Paused** for a long time | A satellite pass needs the RTL-SDR. If it also pauses for passes on another one, update Raspberry-Downlink to 1.13.0 or newer ([sharing the receiver](sharing.md)). |
 | ACARS doesn't appear on the Live page | It needs a second RTL-SDR that no other project uses. A new one is noticed within 10 minutes, or at once after `sudo systemctl restart al1-listen`. |
 | Listening, but no flights | Check the antenna. Try a gain of 30 and of 49.6. Away from airports and air routes, messages can be minutes apart. |
-| Flights without type and operator | `~/raspberry-aerolink/scripts/aircraft_update.sh` downloads the aircraft database again. |
+| Flights without type | `~/raspberry-aerolink/scripts/aircraft_update.sh` downloads the aircraft database again. |
 | The Live page says the gain is too high or too low | Change `gain` in Admin > Settings a few dB at a time until it says it fits (sign in to see it). It is measured over about 30 seconds. |
 | "has heard nothing" in the log | It listened for two hours, not counting satellite passes, without one signal. Check the antenna, its cable and the gain. |
 | The Live page has no spectrum | Switch on `live_spectrum`, then run the install again. "without the live spectrum" in the log: the decoder crashed with it and goes on alone; please report it. |

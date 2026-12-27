@@ -267,6 +267,7 @@ return array(
   "s_cover_hint" => 'L\'aereo più lontano sentito in ogni direzione. Un vuoto può essere una collina, un edificio o semplicemente nessun traffico.',
   "s_day_flights" => 'Voli al giorno',
   "s_day_messages" => 'Messaggi al giorno',
+  "s_dests" => 'Destinazioni più frequenti',
   "s_far" => 'Il più lontano',
   "s_flights" => 'Voli oggi',
   "s_hourly" => 'Messaggi all\'ora',

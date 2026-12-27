@@ -95,9 +95,9 @@ def seed(work):
     kinds = [('4691A2', 'SX-DVG', 'A320', 'AIRBUS A-320', 'Aegean Airlines', 'A30123'),
              ('4007F0', 'G-EZBZ', 'A319', 'AIRBUS A-319', 'easyJet', 'U28871'),
              ('3C6589', 'D-AIPA', 'A320', 'AIRBUS A-320', 'Lufthansa', 'LH1702'),
-             ('4B1900', 'TC-JVB', 'B738', 'BOEING 737-800', 'Turkish Airlines', 'TK0845'),
+             ('4B1900', 'TC-JVB', 'B738', 'BOEING 737-800', None, 'TK0845'),
              ('738065', '4X-EKA', 'B738', 'BOEING 737-800', 'El Al', 'LY0541'),
-             ('896180', 'A6-EPA', 'B77W', 'BOEING 777-300ER', 'Emirates', 'EK0105'),
+             ('896180', 'A6-EPA', 'B77W', 'BOEING 777-300ER', 'SOME BANK TRUSTEE', 'EK0105'),
              ('4CA2D1', 'EI-DWL', 'B738', 'BOEING 737-800', 'Ryanair', None)]
     s.db.executemany('INSERT INTO aircraft (hex, reg, type, model, operator) VALUES (?,?,?,?,?)', [k[:5] for k in kinds])
     at = []
@@ -117,6 +117,7 @@ def seed(work):
                     at.append(m)
     for m in sorted(at, key=lambda m: m.ts):
         s.add(m)
+    s.db.execute("UPDATE flights SET dest = CASE hex WHEN '4B1900' THEN 'LCLK' WHEN '896180' THEN 'OMDB' WHEN '3C6589' THEN 'EDDP' END")
     # a track with a direction, for the map's aircraft
     fid = s.db.execute("SELECT id FROM flights WHERE hex = '896180' ORDER BY last DESC LIMIT 1").fetchone()[0]
     s.db.execute('DELETE FROM positions WHERE flight_id = ?', (fid,))
@@ -243,6 +244,30 @@ def checks(site, work):
     check(data('sort=;DROP&dir=x') == data(''), 'an odd sort is the usual order')
     check({r['type'] for r in data('ac=wide&q=-')} == {'B77W'} and data('ac=heli&q=-') == [], 'filter by kind of aircraft')
     check({r['operator'] for r in data('op=easyJet&q=-')} == {'easyJet'}, 'filter by operator')
+    # the airline from the flight's number, before the database's owner; only where such a number is that airline's
+    check({r['operator'] for r in data('q=TC-JVB')} == {'Turkish Airlines'} and {r['operator'] for r in data('q=A6-EPA')} == {'Emirates'}, 'the airline from the flight number')
+    check({r['reg'] for r in data('q=turkish')} == {'TC-JVB'} == {r['reg'] for r in data('op=Turkish Airlines&q=-'.replace(' ', '%20'))}, 'search and filter by that airline')
+    check('<option>Turkish Airlines</option>' in site.get('/flights?q=-')[1] and 'SOME BANK' not in site.get('/flights?q=-')[1], 'and the list of the filter')
+    now, con = int(time.time()), sqlite3.connect(work / 'panel.db')
+    odd = [('452172', 'AE0629', 'LZ-EAK', 'A320'), ('06A1CD', 'GS0254', 'A7CGH', 'GLF6'), ('4B1901', 'TK0001', 'TC-BIZ', 'GLF6'), ('3C0001', 'LHABC', 'LH-ABC', 'A320'),
+           ('', 'MS0002', 'SU-NOX', 'A320'), ('4B1902', 'TK', 'TC-TWO', 'A320')]
+    con.executemany("INSERT OR IGNORE INTO aircraft (hex, reg, type) VALUES (?,?,?)", [(h, r, t) for h, _, r, t in odd if h])
+    con.executemany("INSERT INTO flights (hex, flight, reg, first, last, messages, dest) VALUES (?,?,?,?,?,0,'....')", [(h, f, r, now - 90, now - 60) for h, f, r, _ in odd])
+    con.commit()
+    got = {r: [x['operator'] for x in data('q=' + r)] for _, _, r, _ in odd}
+    check(all(v == [None] for v in got.values()), 'no airline is guessed: another part of the world, business jets, registrations %s' % got)
+    check('....' not in site.get('/flights')[1] and '....' not in site.get('/statistics')[1], 'a destination that is none is not shown')
+    con.executemany('DELETE FROM flights WHERE flight = ? AND reg = ?', [(f, r) for _, f, r, _ in odd])
+    con.executemany('DELETE FROM aircraft WHERE hex = ?', [(h,) for h, _, _, _ in odd])
+    con.commit()
+    con.close()
+    # destinations by name
+    check({r['reg'] for r in data('q=larnaca')} == {'TC-JVB'} and {r['reg'] for r in data('q=leipzig')} == {'D-AIPA'}, 'search by the destination\'s city')
+    check('Larnaca' in site.get('/flights?q=TC-JVB')[1] and 'Leipzig (EDDP)' in site.get('/flights/show?id=%d' % data('q=D-AIPA')[0]['id'])[1], 'the destination by name')
+    rows = list(csv.DictReader(io.StringIO(site.get('/flights/csv?q=TC-JVB')[1].lstrip('\ufeff'))))
+    check(rows[0]['operator'] == 'Turkish Airlines' and rows[0]['dest'] == 'LCLK' and rows[0]['dest_name'] == 'Larnaca', 'both in the CSV')
+    page = site.get('/statistics')[1]
+    check('id="dests"' in page and 'Larnaca' in page and 'Turkish Airlines' in page and 'SOME BANK' not in page, 'airlines and destinations in the statistics')
     # a day that has such a flight: early in the morning yesterday may have none
     both = data('q=Aegean&day=' + time.strftime('%Y-%m-%d', time.localtime(data('q=Aegean')[0]['last'])))
     check(both and len(both) < len(data('q=Aegean')) and all(r['operator'] == 'Aegean Airlines' for r in both), 'a search within a day')

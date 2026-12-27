@@ -6,14 +6,15 @@ import sqlite3
 from dataclasses import replace
 from pathlib import Path
 
-SCHEMA = Path(__file__).resolve().parents[2] / 'db_migrations' / '00_schema.sql'
+SCHEMA = sorted((Path(__file__).resolve().parents[2] / 'db_migrations').glob('*.sql'))
 GAP = 45 * 60                # this long without a word: the aircraft's next message is a new flight
 
 
 class Store:
     def __init__(self, path, timeout=5.0):
         self.db = sqlite3.connect(str(path), timeout=timeout)
-        self.db.executescript(SCHEMA.read_text())
+        for f in SCHEMA:
+            self.db.executescript(f.read_text(encoding='utf-8'))
         self.db.commit()
 
     def close(self):

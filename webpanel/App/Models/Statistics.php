@@ -47,34 +47,42 @@ class Statistics extends Flights {
     return array('days' => array_values($out), 'clock' => $clock);
   }
 
-  # how many flights each aircraft made, with what the aircraft database knows: one walk through the flights
-  # for the three lists below. The + keeps SQLite on the index of the time, not of the address
+  # how many flights each aircraft made for each airline, with what the aircraft database knows: one walk through
+  # the flights for the three lists below. The + keeps SQLite on the index of the time, not of the address
   private function fleet($days) {
     static $got = array();
     if (!isset($got[$days])) {
-      $got[$days] = $this->all("SELECT t.hex, t.n, COALESCE(a.reg, t.reg, t.hex) AS name, a.type, a.model, a.operator FROM
-                                  (SELECT hex, MAX(reg) AS reg, COUNT(*) AS n FROM flights WHERE last >= :t AND hex <> '' GROUP BY +hex) t
-                                LEFT JOIN aircraft a ON a.hex = t.hex ORDER BY t.n DESC, name", array(':t' => self::from($days)));
+      $got[$days] = $this->all('SELECT f.hex, f.n, COALESCE(a.reg, f.reg, f.hex) AS name, a.type, a.model, ' . self::OPERATOR . " AS operator FROM
+                                  (SELECT f.hex, " . self::CODE . " AS code, MAX(f.reg) AS reg, COUNT(*) AS n FROM flights f WHERE f.last >= :t AND f.hex <> '' GROUP BY +f.hex, 2) f
+                                LEFT JOIN aircraft a ON a.hex = f.hex" . self::airline('f.code') . ' ORDER BY f.n DESC, name', array(':t' => self::from($days)));
     }
     return $got[$days];
   }
 
-  # the ten most common: operators, or types with their model
+  # the ten most common by one of the fleet's columns. $a: the first of its rows, the one with the most flights
   private function top($days, $by) {
     $out = array();
     foreach ($this->fleet($days) as $a) {
       $k = (string) $a[$by];
       if ($k === '') { continue; }
-      if (!isset($out[$k])) { $out[$k] = array('name' => $k, 'model' => $a['model'], 'n' => 0); }
+      if (!isset($out[$k])) { $out[$k] = array('n' => 0) + $a; }
       $out[$k]['n'] += $a['n'];
     }
-    usort($out, function ($a, $b) { return $b['n'] <=> $a['n'] ?: strcmp($a['name'], $b['name']); });
-    return array_slice($out, 0, 10);
+    uksort($out, function ($a, $b) use ($out) { return $out[$b]['n'] <=> $out[$a]['n'] ?: strcmp($a, $b); });
+    $out = array_slice($out, 0, 10, true);
+    foreach ($out as $k => $a) { $out[$k]['name'] = $by === 'hex' ? $a['name'] : (string) $k; }
+    return array_values($out);
   }
 
   public function operators($days) { return $this->top($days, 'operator'); }
   public function types($days) { return $this->top($days, 'type'); }
-  public function regulars($days) { return array_slice($this->fleet($days), 0, 10); }
+  public function regulars($days) { return $this->top($days, 'hex'); }
+
+  # where most flights were going, as far as they said
+  public function dests($days) {
+    $out = $this->all("SELECT dest, COUNT(*) AS n FROM flights WHERE last >= :t AND dest GLOB '[A-Z][A-Z][A-Z][A-Z]' GROUP BY dest ORDER BY n DESC, dest LIMIT 10", array(':t' => self::from($days)));
+    return array_map(function ($r) { return array('name' => \Lib\Airports::name($r['dest']), 'n' => $r['n']); }, $out);
+  }
 
   # the flight with the most messages, the strongest and the longest heard
   public function records($days) {

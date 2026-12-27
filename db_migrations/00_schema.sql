@@ -4,6 +4,9 @@ CREATE TABLE IF NOT EXISTS aircraft (            -- registrations, from tar1090-
   hex text PRIMARY KEY, reg text, type text, model text, operator text
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS aircraft_reg ON aircraft (reg);
+CREATE TABLE IF NOT EXISTS airlines (            -- filled by 01_airlines.sql; region = Flights::REGION's
+  code text NOT NULL, region text NOT NULL, name text NOT NULL, PRIMARY KEY (code, region)
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS flights (             -- one flight heard; kept for good
   id integer PRIMARY KEY AUTOINCREMENT,
   hex text NOT NULL,                             -- ICAO 24-bit address; '' = only its registration is known

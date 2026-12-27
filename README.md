@@ -204,12 +204,12 @@ Raspberry-SatWX 1.9.0 and Raspberry-Downlink 1.13.0 or newer beside it. See
 - Restarts a decoder that stops, and says on every page whether it is listening, paused or has a fault.
 
 **The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light or dark)
-- **Flights:** number, registration, type, operator, signal and a silhouette of the aircraft. Sort by any column, filter by day, kind of aircraft, operator or position, download as CSV. Aircraft heard for the first time are marked.
+- **Flights:** number, registration, type, airline, destination, signal and a silhouette of the aircraft. Sort by any column, filter by day, kind of aircraft, operator or position, download as CSV. Aircraft heard for the first time are marked.
 - **A flight:** its details, a photo, a link to FlightAware, its track, signal, messages and the same aircraft's other flights.
 - **Live:** a moving spectrum and waterfall of the band, the signal on every channel, the newest messages as they arrive, and a check of the gain and the antenna.
 - **Messages:** each with a sentence in plain words and the original under it. Formats only the airline can read are shown as they are.
 - **Map:** aircraft pointing the way they fly, exact positions as dots, rough ones as 11 km circles.
-- **Statistics:** over 7, 30, 90 or 365 days: flights and messages per day, hours, channels, operators, aircraft types, records, the coverage in each direction, listening time.
+- **Statistics:** over 7, 30, 90 or 365 days: flights and messages per day, hours, channels, airlines, destinations, aircraft types, records, the coverage in each direction, listening time.
 - **[Phone app](docs/webpanel.md#phone-app):** on the home screen, readable without a connection, with notifications while it is open.
 
 **The Admin panel** (`/admin/settings`, behind a sign-in)
@@ -277,6 +277,8 @@ GPL-3.0. See [LICENSE](LICENSE).
   they decode everything this project shows.
 * **[RTL-SDR Blog drivers](https://github.com/rtlsdrblog/rtl-sdr-blog)**: the RTL-SDR driver the install builds.
 * **[tar1090-db](https://github.com/wiedehopf/tar1090-db)**: the aircraft details.
+* **[OpenTravelData](https://github.com/opentraveldata/opentraveldata)** ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+  shortened, with some home countries added): the airlines. **[OurAirports](https://ourairports.com/data/)** (public domain): the airports.
 * **[OpenStreetMap](https://www.openstreetmap.org/copyright)** and **[Leaflet](https://leafletjs.com)**: the map.
 * **[flag-icons](https://github.com/lipis/flag-icons)** (MIT): the flags in the language menu.
 

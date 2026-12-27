@@ -2,6 +2,18 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.6.0 (2026-12-27)
+
+### Added
+- **The airline of a flight**, from its flight number: in the list, on its page, in the filter, the search, the CSV
+  and the statistics. Before, most flights had no operator, because the aircraft database rarely has one outside the
+  United States. A code used by someone else, such as a business jet, gets no name.
+- **Destinations by name:** a column in the list on wide screens, a search by city, and the most common destinations
+  in Statistics. More than 5,500 airports are known instead of about 150.
+
+### Changed
+- Statistics count a flight for its airline, not for the owner of the aircraft.
+
 ## Raspberry-AeroLink v1.5.1 (2026-12-25)
 
 ### Changed

@@ -267,6 +267,7 @@ return array(
   "s_cover_hint" => 'La aeronave más lejana oída en cada dirección. Un hueco puede ser una colina, un edificio o simplemente falta de tráfico.',
   "s_day_flights" => 'Vuelos por día',
   "s_day_messages" => 'Mensajes por día',
+  "s_dests" => 'Destinos más frecuentes',
   "s_far" => 'El más lejano',
   "s_flights" => 'Vuelos hoy',
   "s_hourly" => 'Mensajes por hora',

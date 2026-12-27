@@ -14,9 +14,14 @@ changes the language, and the moon switches between light and dark.
 
 The flights heard in the last 12 hours, newest first, up to 300 at a time.
 
-- **Search** looks through every day: flight number, registration, type, operator, destination or ICAO address.
+- **Search** looks through every day: flight number, registration, type, operator, destination (its code or its city) or ICAO address.
 - **Filters:** a day, the kind of aircraft, an operator, only flights with a position, only aircraft heard
   for the first time.
+- **Operator** is the airline of the flight number, such as TK for Turkish Airlines. It is left empty when it isn't
+  certain: business jets and some small operators use codes that belong to an airline elsewhere. Without an airline,
+  it is the owner in the aircraft database, if that has one.
+- **Destination** is where the aircraft said it is going, when it did. The column needs a wide screen; a flight's
+  page always has it.
 - **Sort** by clicking a heading; click it again to turn the order round.
 - **CSV** downloads the list with the same search, filters and order, up to 5000 flights.
 - **new** marks an aircraft your station had never heard before. It starts after the station's first
@@ -60,7 +65,7 @@ rough ones circles of about 11 km. Most flights never send a position, so they a
 - Flights, messages and new aircraft today, and all the aircraft heard so far.
 - Messages per hour, for 48 hours.
 - **Over time**, for the last 7, 30, 90 or 365 days: flights and messages per day, messages by time of day and per
-  channel, the operators, aircraft types and aircraft heard most, and the records: the busiest day, the flight
+  channel, the operators, destinations, aircraft types and aircraft heard most, and the records: the busiest day, the flight
   with the most messages, the one heard longest and the strongest signal.
 - **Coverage:** the farthest aircraft heard in each direction, in 30 days at most. A gap can be a hill or a building,
   or just no air traffic there. Positions more than 800 km away are taken as wrong and left out.

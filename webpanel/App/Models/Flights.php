@@ -10,8 +10,25 @@ class Flights extends \Lib\Model {
   # what the aircraft database has under the address, or, when it doesn't know that, under the registration
   # the aircraft sent
   const AIRCRAFT = 'a.hex = COALESCE((SELECT hex FROM aircraft WHERE hex = f.hex), (SELECT hex FROM aircraft WHERE reg = f.reg))';
+  # The airline: the first two characters of a flight number (table airlines), not of a registration. Business
+  # jets and small operators use codes of airlines from elsewhere, so the aircraft's address must be from the
+  # airline's part of the world, and business jets have none. Never guess: no name is better than a wrong one
+  const CODE = "CASE WHEN length(f.flight) > 2 AND f.flight NOT IN (COALESCE(f.reg, ''), replace(COALESCE(f.reg, ''), '-', '')) THEN substr(f.flight, 1, 2) END";
+  # by ICAO's plan of addresses; Turkey, the Caucasus and Central Asia count as Europe (scripts/dev/make_codes.py)
+  const REGION = "CASE WHEN f.hex = '' THEN '' WHEN f.hex < '1' THEN CASE WHEN f.hex >= '0A8' THEN 'NA' WHEN f.hex >= '06A' AND f.hex < '06B' THEN 'AS' ELSE 'AF' END
+                       WHEN f.hex < '7' THEN 'EU' WHEN f.hex >= '7C' AND f.hex < '7D' THEN 'OC' WHEN f.hex < '9' THEN 'AS' WHEN f.hex < 'A' THEN ''
+                       WHEN f.hex < 'C8' THEN 'NA' WHEN f.hex < 'D' THEN 'OC' WHEN f.hex >= 'E' AND f.hex < 'F' THEN 'SA' END";
+  const OPERATOR = 'COALESCE(l.name, a.operator)';
+
+  # joins the airline l to a flight f and its aircraft a
+  protected static function airline($code = self::CODE) {
+    return ' LEFT JOIN airlines l ON l.code = ' . $code . ' AND l.region = ' . self::REGION . " AND COALESCE(a.type, '') NOT IN ('" . implode("','", \Lib\Silhouette::types('biz')) . "')";
+  }
+
+  protected static function fields() { return self::FIELDS . self::airline(); }
+
   const FIELDS = 'f.id, f.hex, f.flight, COALESCE(f.reg, a.reg) AS reg, f.dest, f.first, f.last, f.messages, f.best_level,
-                  a.type, a.model, a.operator FROM flights f LEFT JOIN aircraft a ON ' . self::AIRCRAFT;
+                  a.type, a.model, ' . self::OPERATOR . ' AS operator FROM flights f LEFT JOIN aircraft a ON ' . self::AIRCRAFT;
   public $more = false;      # there were more than LIMIT
 
   protected function all($sql, $bind = array()) {
@@ -29,7 +46,7 @@ class Flights extends \Lib\Model {
   }
 
   # the columns the list can be sorted by; the first is the usual one
-  const SORT = array('last' => 'f.last', 'flight' => 'f.flight', 'reg' => 'COALESCE(f.reg, a.reg)', 'type' => 'a.type', 'operator' => 'a.operator',
+  const SORT = array('last' => 'f.last', 'flight' => 'f.flight', 'reg' => 'COALESCE(f.reg, a.reg)', 'type' => 'a.type', 'operator' => self::OPERATOR,
                      'messages' => 'f.messages', 'level' => 'f.best_level');
 
   # the day, or every day for a search, or the last hours; and the filters
@@ -38,7 +55,8 @@ class Flights extends \Lib\Model {
     if ($f['q'] !== '') {
       # what the aircraft database says is looked up once for each aircraft heard, not for every flight:
       # with years of flights that is the difference between seconds and nothing
-      $w[] = "(f.flight LIKE :q ESCAPE '\\' OR f.reg LIKE :q ESCAPE '\\' OR f.hex LIKE :q ESCAPE '\\' OR f.dest LIKE :q ESCAPE '\\'
+      $w[] = "(f.flight LIKE :q ESCAPE '\\' OR f.reg LIKE :q ESCAPE '\\' OR f.hex LIKE :q ESCAPE '\\' OR f.dest LIKE :q ESCAPE '\\' OR l.name LIKE :q ESCAPE '\\'
+              OR f.dest IN ('" . implode("','", strlen($f['q']) > 2 ? \Lib\Airports::search($f['q']) : array()) . "')
               OR f.hex IN (SELECT q.hex FROM (SELECT DISTINCT hex FROM flights) h CROSS JOIN aircraft q ON q.hex = h.hex
                            WHERE q.reg LIKE :q ESCAPE '\\' OR q.type LIKE :q ESCAPE '\\' OR q.model LIKE :q ESCAPE '\\' OR q.operator LIKE :q ESCAPE '\\'))";
       $bind[':q'] = self::like($f['q']);
@@ -68,7 +86,7 @@ class Flights extends \Lib\Model {
 
   # the newest aircraft heard for the first time, of the last day
   public function newestFirst() {
-    return $this->all('SELECT f.id, f.first, f.flight, COALESCE(f.reg, a.reg, f.hex) AS name, a.type, a.operator FROM flights f LEFT JOIN aircraft a ON a.hex = f.hex
+    return $this->all('SELECT f.id, f.first, f.flight, COALESCE(f.reg, a.reg, f.hex) AS name, a.type, ' . self::OPERATOR . ' AS operator FROM flights f LEFT JOIN aircraft a ON a.hex = f.hex' . self::airline() . '
                        WHERE f.last >= :day AND f.first >= :day AND ' . self::FIRST . ' ORDER BY f.last DESC LIMIT 1',
                       array(':day' => time() - 86400, ':week' => $this->firstWeek()))[0] ?? null;
   }
@@ -77,23 +95,23 @@ class Flights extends \Lib\Model {
   public function find($f, $limit = self::LIMIT) {
     $bind = array();
     $w = $this->where($f, $bind);
-    if ($f['op'] !== '') { $w .= ' AND a.operator = :op'; $bind[':op'] = $f['op']; }
+    if ($f['op'] !== '') { $w .= ' AND ' . self::OPERATOR . ' = :op'; $bind[':op'] = $f['op']; }
     $by = self::SORT[$f['sort']];
     $way = $f['dir'] === 'asc' ? 'ASC' : 'DESC';
     # the time is always there and has an index: the newest are found without sorting them all
     $order = $f['sort'] === 'last' ? "f.last $way" : "($by IS NULL OR $by = ''), $by COLLATE NOCASE $way, f.last DESC";
     $bind[':week'] = $this->firstWeek();
-    $rows = $this->all('SELECT (' . self::FIRST . ') AS new, ' . self::FIELDS . " WHERE $w ORDER BY $order LIMIT " . ($limit + 1), $bind);
+    $rows = $this->all('SELECT (' . self::FIRST . ') AS new, ' . self::fields() . " WHERE $w ORDER BY $order LIMIT " . ($limit + 1), $bind);
     $this->more = count($rows) > $limit;
     return array_slice($rows, 0, $limit);
   }
 
-  # the operators among them, for the filter's list
+  # the operators among the newest of them, for the filter's list
   public function operators($f) {
     $bind = array();
     $w = $this->where($f, $bind);
-    return array_column($this->all("SELECT DISTINCT a.operator FROM flights f JOIN aircraft a ON " . self::AIRCRAFT . " WHERE a.operator <> '' AND $w
-                                    ORDER BY a.operator COLLATE NOCASE LIMIT 500", $bind), 'operator');
+    return array_column($this->all('SELECT DISTINCT operator FROM (SELECT ' . self::OPERATOR . ' AS operator FROM flights f LEFT JOIN aircraft a ON ' . self::AIRCRAFT . self::airline() . "
+                                    WHERE $w ORDER BY f.last DESC LIMIT 20000) WHERE operator <> '' ORDER BY operator COLLATE NOCASE LIMIT 500", $bind), 'operator');
   }
 
   # the same aircraft's other flights, newest first
@@ -107,7 +125,7 @@ class Flights extends \Lib\Model {
   }
 
   public function one($id) {
-    $f = $this->all('SELECT a.reg AS known, ' . self::FIELDS . ' WHERE f.id = :id', array(':id' => $id))[0] ?? null;
+    $f = $this->all('SELECT a.reg AS known, ' . self::fields() . ' WHERE f.id = :id', array(':id' => $id))[0] ?? null;
     # some aircraft send their registration without the hyphen
     if ($f && $f['known'] && str_replace('-', '', $f['known']) === $f['reg']) { $f['reg'] = $f['known']; }
     return $f;

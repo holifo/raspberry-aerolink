@@ -45,6 +45,7 @@
 <div class="two">
   <section class="panel"><h2>{{ lang['s_channels'] }}</h2>{{ _self.bars(channels|map(c => {'name': (c.freq / 1000000)|number_format(3, '.', '') ~ ' MHz · ' ~ (c.freq < 135000000 ? 'ACARS' : 'VDL2'), 'n': c.n}), lang) }}</section>
   <section class="panel"><h2>{{ lang['s_operators'] }}</h2>{{ _self.bars(operators, lang) }}</section>
+  <section class="panel" id="dests"><h2>{{ lang['s_dests'] }}</h2>{{ _self.bars(dests, lang) }}</section>
   <section class="panel"><h2>{{ lang['s_types'] }}</h2>{{ _self.bars(types|map(t => {'name': t.name ~ (t.model ? ' · ' ~ t.model), 'n': t.n}), lang) }}</section>
   <section class="panel"><h2>{{ lang['s_regulars'] }}</h2>{{ _self.bars(regulars|map(a => {'name': a.name ~ (a.type ? ' · ' ~ a.type) ~ (a.operator ? ' · ' ~ a.operator), 'n': a.n}), lang) }}</section>
   {% if cover %}<section class="panel"><h2>{{ lang['s_cover'] }} <small class="dim">{{ lang['an_days']|replace({'{n}': cover_days}) }}</small></h2>

@@ -14,7 +14,7 @@ class StatisticsController extends \Lib\Controller {
     $per = $m->days($days);
     \Lib\View::renderTemplate('Statistics/index.html', array('page' => 'statistics', 'ranges' => $m::RANGES, 'days' => $days,
       'totals' => $m->totals(), 'hours' => $m->hours(48), 'per_day' => $per['days'], 'clock' => $per['clock'],
-      'channels' => $m->channels($days), 'operators' => $m->operators($days), 'types' => $m->types($days), 'regulars' => $m->regulars($days),
+      'channels' => $m->channels($days), 'operators' => $m->operators($days), 'types' => $m->types($days), 'dests' => $m->dests($days), 'regulars' => $m->regulars($days),
       'records' => $m->records($days), 'far' => $cover['far'], 'cover_days' => min($days, self::COVER),
       'cover' => $m::wedges($cover['sectors']), 'time' => $m->time($days)));
   }

@@ -79,6 +79,7 @@ body .fl-table th a:hover { color: var(--brand); }
 .fl-table .num.end, .fl-table th.end { text-align: end; }
 .dim { color: var(--pl-dim); }
 .fl-table .op { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1099px) { .hide-m { display: none; } }
 .lvl { display: inline-flex; align-items: center; gap: 8px; }
 .lvl i { display: inline-block; width: 54px; height: 5px; border-radius: 3px; background: var(--pl-track); overflow: hidden; }
 .lvl i::before { content: ""; display: block; height: 100%; width: var(--w); background: var(--bar); border-radius: 3px; }

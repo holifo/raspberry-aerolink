@@ -38,9 +38,34 @@ class Airports {
     'KJFK' => 'New York', 'KEWR' => 'Newark', 'KORD' => 'Chicago', 'KATL' => 'Atlanta', 'KPHL' => 'Philadelphia', 'KIAD' => 'Washington Dulles',
     'KLAX' => 'Los Angeles', 'CYYZ' => 'Toronto', 'CYUL' => 'Montreal', 'VIDP' => 'Delhi', 'VABB' => 'Mumbai', 'OPKC' => 'Karachi', 'VTBS' => 'Bangkok',
     'WSSS' => 'Singapore', 'VHHH' => 'Hong Kong', 'ZBAA' => 'Beijing', 'ZSPD' => 'Shanghai',
+    # named after a small town in the list below
+    'EPMO' => 'Warsaw Modlin', 'EDDG' => 'Munster', 'LIPX' => 'Verona', 'LFPB' => 'Paris Le Bourget', 'EBOS' => 'Ostend',
+    'HESX' => 'Cairo Sphinx', 'HLLB' => 'Benghazi', 'LTDB' => 'Adana Cukurova', 'LCEN' => 'Ercan',
   );
 
+  # every other airport with a town to its name (icao_cities.php). Not for telling whether four letters in a
+  # message are an airport: with thousands of codes, words are too
+  private static function more() {
+    static $list = null;
+    return $list ?? ($list = include __DIR__ . '/icao_cities.php');
+  }
+
+  # is it a code at all? Some flights send dots
+  public static function valid($icao) { return (bool) preg_match('/^[A-Z]{4}$/D', (string) $icao); }
+
+  # its city, '' when it isn't known
+  public static function city($icao) {
+    return self::CITY[$icao] ?? self::more()[$icao] ?? '';
+  }
+
   public static function name($icao) {
-    return isset(self::CITY[$icao]) ? self::CITY[$icao] . ' (' . $icao . ')' : $icao;
+    $city = self::city($icao);
+    return $city === '' ? $icao : $city . ' (' . $icao . ')';
+  }
+
+  # the codes of the airports whose city has this in its name
+  public static function search($q) {
+    $has = function ($city) use ($q) { return stripos($city, $q) !== false; };
+    return array_keys(array_filter(self::CITY, $has) + array_filter(self::more(), $has));
   }
 }

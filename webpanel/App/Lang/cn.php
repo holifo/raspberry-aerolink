@@ -267,6 +267,7 @@ return array(
   "s_cover_hint" => '每个方向上收到的最远飞机。空缺可能是山丘或建筑遮挡，也可能只是那里没有航班。',
   "s_day_flights" => '每天航班数',
   "s_day_messages" => '每天消息数',
+  "s_dests" => '最常见的目的地',
   "s_far" => '最远',
   "s_flights" => '今日航班',
   "s_hourly" => '每小时消息数',

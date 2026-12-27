@@ -267,6 +267,7 @@ return array(
   "s_cover_hint" => 'Das am weitesten entfernte Flugzeug in jeder Richtung. Eine Lücke kann ein Berg oder Gebäude sein, oder dort fliegt einfach niemand.',
   "s_day_flights" => 'Flüge pro Tag',
   "s_day_messages" => 'Nachrichten pro Tag',
+  "s_dests" => 'Häufigste Ziele',
   "s_far" => 'Am weitesten',
   "s_flights" => 'Flüge heute',
   "s_hourly" => 'Nachrichten pro Stunde',
