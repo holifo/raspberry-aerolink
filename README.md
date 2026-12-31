@@ -102,6 +102,14 @@ the sky. Don't use it for navigation.
 ## What is new
 
 <details open>
+<summary><b>1.6: airlines and destinations by name</b></summary>
+
+- The airline of a flight, from its flight number: in the list, the filter, the search and the statistics.
+- Destinations by name, a search by city, and the most common destinations in Statistics.
+
+</details>
+
+<details>
 <summary><b>1.4 and 1.5: photos, FlightAware and more silhouettes</b></summary>
 
 - A flight's page shows a photo of the aircraft, with its photographer, and links to FlightAware.
