@@ -143,6 +143,15 @@ class Aircraft(Base):
                          {'reg': 'SX-DVG', 'type': 'A320', 'operator': 'Aegean Airlines', 'model': 'AIRBUS A-320'})
         self.assertEqual(self.s.lookup('000000'), {})
 
+    def test_aircraft_the_download_lacks_are_added(self):
+        f = Path(self.t.name) / 'a.csv.gz'
+        f.write_bytes(gzip.compress((self.SAMPLE + 'A4155F;N362SW;;00;;;SOMEBODY;\n5000A5;S5-BBV;ZZZZ;00;ELSE;;;\n').encode()))
+        aircraft.load(self.path, f, minimum=2)
+        self.assertEqual(self.s.lookup('A4155F')['type'], 'B733')                   # known, but without its type
+        self.assertEqual(self.s.lookup('A4155F')['operator'], 'SOMEBODY')
+        self.assertEqual(self.s.lookup('5000A5')['type'], 'ZZZZ')                   # the download knows better
+        self.assertEqual(self.s.lookup('896703')['type'], 'A359')                   # not in it at all
+
     def test_a_broken_download_keeps_the_old_rows(self):
         f = Path(self.t.name) / 'a.csv.gz'
         f.write_bytes(gzip.compress(self.SAMPLE.encode()))

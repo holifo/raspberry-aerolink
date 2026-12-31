@@ -173,10 +173,10 @@ rm -f config/.settings.pending.yml
 . "$HOME/.raspberry-aerolink.conf"
 
 step "Aircraft database"
-if [ "$(sqlite3 "$DB_FILE" 'SELECT COUNT(*) FROM aircraft' 2>/dev/null || echo 0)" -gt 0 ]; then
-  ok "Already there (updated monthly)"
+if [ "$(sqlite3 "$DB_FILE" 'SELECT COUNT(*) FROM aircraft' 2>/dev/null || echo 0)" -gt 1000 ]; then      # a few come with the program
+  ok "Already there (updated weekly)"
 elif out=$("$AEROLINK_HOME/scripts/aircraft_update.sh" 2>&1); then ok "${out#* : }"
-else warn "Not downloaded yet: flights show without type and operator until the monthly update (or run scripts/aircraft_update.sh)"; fi
+else warn "Not downloaded yet: flights show without type and operator until the weekly update (or run scripts/aircraft_update.sh)"; fi
 
 # the countries for Admin > Analytics; monthly after this
 if [ "$PAGE_ANALYTICS" = true ] && [ ! -f "$(dirname "$DB_FILE")/geoip.sqlite" ]; then

@@ -106,6 +106,8 @@ the sky. Don't use it for navigation.
 
 - The airline of a flight, from its flight number: in the list, the filter, the search and the statistics.
 - Destinations by name, a search by city, and the most common destinations in Statistics.
+- Silhouettes of 677 aircraft types, fighters and helicopters included.
+- The aircraft database is updated every week.
 
 </details>
 
@@ -113,7 +115,7 @@ the sky. Don't use it for navigation.
 <summary><b>1.4 and 1.5: photos, FlightAware and more silhouettes</b></summary>
 
 - A flight's page shows a photo of the aircraft, with its photographer, and links to FlightAware.
-- Silhouettes of 461 aircraft types, fighters included.
+- Silhouettes of many more aircraft types, fighters included.
 
 </details>
 
@@ -228,7 +230,7 @@ Raspberry-SatWX 1.9.0 and Raspberry-Downlink 1.13.0 or newer beside it. See
 - Old messages are deleted after 30 days (you choose); flights, positions and statistics stay.
 - [Alerts](docs/discord.md) on the Live log page and in Discord when something needs a look.
 - A nightly [backup](docs/backups.md) to a USB stick or network share, and a script to restore it.
-- A daily update check and a monthly update of the aircraft list.
+- A daily update check and a weekly update of the aircraft list.
 - Free HTTPS with a Let's Encrypt certificate through DuckDNS, or a Cloudflare Tunnel.
 
 ## Update

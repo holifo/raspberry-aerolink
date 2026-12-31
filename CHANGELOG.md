@@ -2,6 +2,19 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.6.1 (2026-12-31)
+
+### Added
+- **Silhouettes of 216 more aircraft types**, 677 in all: light aircraft, business jets, older airliners, helicopters
+  and trainers. The Piaggio Avanti, the Cirrus Vision, the Skymaster, the Chinook and the Osprey have their own shape.
+- Nine aircraft that had no type now have one.
+
+### Changed
+- The aircraft database is updated every week instead of every month, so new aircraft get their type sooner.
+
+### Fixed
+- On a phone, the names of channels close together no longer overlap above the spectrum.
+
 ## Raspberry-AeroLink v1.6.0 (2026-12-27)
 
 ### Added

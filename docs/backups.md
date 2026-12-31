@@ -23,7 +23,7 @@ One file, `raspberry-aerolink-<host>-YYYYmmdd-HHMM.tar.gz`:
 | `config/settings.local.yml` | Your answers to the setup questions, passwords and tokens included |
 
 **Keep it private:** it holds the messages and your passwords. Only the station's user can read it, but a USB
-stick with FAT or exFAT has no such protection. The raw files and the aircraft database's monthly update are not in it.
+stick with FAT or exFAT has no such protection. The raw files and the aircraft database's weekly update are not in it.
 
 ## Restoring
 

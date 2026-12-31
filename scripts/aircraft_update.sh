@@ -1,6 +1,6 @@
 #!/bin/bash
 # Download the aircraft database (registration, type, operator by ICAO address) from tar1090-db.
-# Monthly from cron and at a first install. The old one stays when the download isn't complete.
+# Weekly from cron and at a first install. The old one stays when the download isn't complete.
 . "$HOME/.raspberry-aerolink.conf"
 . "$AEROLINK_HOME/scripts/common.sh"
 tmp=$(mktemp) || exit 1

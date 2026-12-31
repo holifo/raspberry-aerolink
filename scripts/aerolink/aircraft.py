@@ -7,8 +7,10 @@ import io
 import re
 import sqlite3
 import zlib
+from pathlib import Path
 
 URL = 'https://github.com/wiedehopf/tar1090-db/raw/refs/heads/csv/aircraft.csv.gz'
+EXTRA = Path(__file__).resolve().parents[2] / 'db_migrations' / '02_aircraft.sql'   # what it lacks
 MINIMUM = 100000             # fewer rows than this: not the real file
 
 
@@ -34,6 +36,7 @@ def load(db_path, csv_path, minimum=MINIMUM):
         with db:
             db.execute('DELETE FROM aircraft')
             db.executemany('INSERT OR REPLACE INTO aircraft (hex, reg, type, model, operator) VALUES (?,?,?,?,?)', found)
+            db.execute(EXTRA.read_text(encoding='utf-8'))
     finally:
         db.close()
     return len(found)

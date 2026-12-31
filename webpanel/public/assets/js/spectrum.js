@@ -39,6 +39,7 @@
       m.appendChild(el('b', 'num', (f / 1e6).toFixed(3)));
       wrap.appendChild(m);
     });
+    o.names = wrap.querySelectorAll('.spec-ch b');
     o.cur = el('span', 'spec-cur');
     wrap.appendChild(o.cur);
     wrap.addEventListener('pointermove', function (e) {
@@ -55,6 +56,20 @@
     o.box.appendChild(el('p', 'note', tr('lv_spec_hint', '')));
     box.appendChild(o.box);
     return o;
+  }
+  // channels close together: their names take turns further down
+  function names(o) {
+    var ends = [], width = o.wrap.clientWidth;
+    if (!width || o.named === width) { return; }
+    o.named = width;
+    Array.prototype.map.call(o.names, function (b) { return { b: b, x: parseFloat(b.parentNode.style.left) * width / 100 }; })
+      .sort(function (a, b) { return a.x - b.x; })
+      .forEach(function (n) {
+        var row = 0;
+        while (row < 2 && ends[row] !== undefined && n.x - ends[row] < n.b.offsetWidth + 1) { row++; }
+        ends[row] = n.x;
+        n.b.style.top = 4 + row * (n.b.offsetHeight + 5) + 'px';
+      });
   }
   function say(o, s) {
     if (o.x === null || o.x === undefined) { return; }
@@ -73,6 +88,7 @@
   function paint(o) {
     if (!o.rows.length) { return; }
     range(o);
+    names(o);
     var bins = o.fall.width, g = o.fall.getContext('2d'), img = g.createImageData(bins, RING), d = img.data, k = 255 / (o.high - o.low);
     for (var y = 0; y < RING; y++) {
       var row = o.rows[o.rows.length - 1 - y];

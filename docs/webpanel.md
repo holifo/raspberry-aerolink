@@ -26,7 +26,7 @@ The flights heard in the last 12 hours, newest first, up to 300 at a time.
 - **CSV** downloads the list with the same search, filters and order, up to 5000 flights.
 - **new** marks an aircraft your station had never heard before. It starts after the station's first
   week, because until then almost every aircraft is new.
-- The **silhouette** is drawn from the length and span of 461 aircraft types, fighters included. A dashed outline
+- The **silhouette** is drawn from the length and span of 677 aircraft types, fighters and helicopters included. A dashed outline
   means that the type isn't in the aircraft database or has no drawing; point at it to read which.
 - **FlightAware**, on a flight's page, opens the same aircraft at FlightAware, where it is now or was last.
 - **Photo**, on a flight's page: of the same registration, from [airport-data.com](https://airport-data.com), with its
