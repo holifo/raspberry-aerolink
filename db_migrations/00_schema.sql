@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS page_views (
 );
 CREATE INDEX IF NOT EXISTS page_views_day ON page_views (day);
 CREATE INDEX IF NOT EXISTS page_views_ts ON page_views (ts);
+-- what takes long to count, for Statistics > Since the start (webpanel/App/Models/History.php): JSON, an hour old at most
+CREATE TABLE IF NOT EXISTS summary (name text PRIMARY KEY, ts integer NOT NULL, data text NOT NULL) WITHOUT ROWID;
 -- where an aircraft's photo is and whose it is (webpanel/Lib/Photo.php), never the picture; no image = none found
 CREATE TABLE IF NOT EXISTS photos (
   aircraft text PRIMARY KEY, until integer NOT NULL, image text, link text, author text

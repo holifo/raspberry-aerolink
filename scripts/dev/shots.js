@@ -2,7 +2,7 @@
 const [port, cookie, out, chrome] = process.argv.slice(2);
 const { chromium } = require(process.env.XDG_CACHE_HOME ? process.env.XDG_CACHE_HOME + '/al1-webtest/node_modules/playwright-core'
   : require('os').homedir() + '/.cache/al1-webtest/node_modules/playwright-core');
-const pages = { flights: '/flights', filtered: '/flights?ac=narrow&sort=operator&dir=asc', flight: '/flights/show?id=3', messages: '/messages', live: '/live', map: '/map', statistics: '/statistics', about: '/about',
+const pages = { flights: '/flights', filtered: '/flights?ac=narrow&sort=operator&dir=asc', flight: '/flights/show?id=3', messages: '/messages', live: '/live', map: '/map', statistics: '/statistics', all: '/statistics/all', aircraft: '/statistics/aircraft', about: '/about',
   settings: '/admin/settings', security: '/admin/security', analytics: '/admin/analytics', log: '/admin/log' };
 (async () => {
   const b = await chromium.launch({ executablePath: chrome });
@@ -38,6 +38,28 @@ const pages = { flights: '/flights', filtered: '/flights?ac=narrow&sort=operator
   if (kept !== 'true,false,SUMMARY') { bad++; console.log('  FAIL  opened originals: ' + kept); }
   if (await p.locator('.sig-row').count() !== 6) { bad++; console.log('  FAIL  the signal rows'); }
   // a filter applies at once, keeps the order and leaves what is empty out of the address
+  // everything since the start: the graphs, their numbers, the presentation and a saved picture
+  const g = await b.newPage({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
+  await g.goto(`http://127.0.0.1:${port}/statistics/all`, { waitUntil: 'load' });
+  const drawn = await g.$$eval('#charts .chart svg', s => s.length), bad_ = await g.$$eval('#charts svg', s => s.filter(x => /NaN|undefined|Infinity/.test(x.outerHTML)).length);
+  await g.click('#chart-flights .ch-b');
+  const rows = await g.$$eval('#chart-flights tr', t => t.length);
+  await g.hover('#chart-messages g[data-t]:last-of-type');
+  const tipped = await g.textContent('.ch-tip:not([hidden])');
+  const got = g.waitForEvent('download');
+  await g.click('#chart-week .ch-b:last-of-type');
+  const png = require('fs').readFileSync(await (await got).path());
+  await g.click('#present');
+  for (let i = 0; i < 20; i++) { await g.keyboard.press('ArrowRight'); }
+  const end = await g.textContent('.sl-n'), slides = await g.$$eval('.sl-page svg', s => s.length);
+  await g.keyboard.press('Home');
+  if (out) { await g.waitForTimeout(300); await g.screenshot({ path: out + '/slide-first.png' }); await g.keyboard.press('ArrowRight'); await g.screenshot({ path: out + '/slide-flights.png' }); require('fs').writeFileSync(out + '/saved-week.png', png); }
+  await g.keyboard.press('Escape');
+  const shut = await g.$eval('.slides', s => s.hidden);
+  const okay = drawn === 11 && !bad_ && rows >= 8 && /·/.test(tipped) && png.readUInt32BE(16) === 1920 && png.readUInt32BE(20) === 1080 && end === '12 / 12' && slides === 1 && shut;
+  if (!okay) { bad++; }
+  console.log((okay ? '  ok    ' : '  FAIL  ') + 'the graphs since the start, their numbers, slides and pictures ' + [drawn, bad_, rows, tipped, png.length, end, shut].join());
+  await g.close();
   const f = await b.newPage();
   await f.goto('http://127.0.0.1:' + port + '/flights?sort=reg&dir=asc');
   await Promise.all([f.waitForNavigation(), f.selectOption('select[name=ac]', 'wide')]);

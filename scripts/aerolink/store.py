@@ -38,7 +38,7 @@ class Store:
         return r[0] if r else ''
 
     def _flight(self, m):
-        """The flight m belongs to: the aircraft's newest, unless it is another one by now."""
+        """The flight m belongs to: the aircraft's newest, or one of the last three with its number."""
         found = []
         if m.hex:
             found.append(('hex = ?', m.hex))
@@ -46,13 +46,13 @@ class Store:
         if reg:                              # heard in classic ACARS first, its address still unknown
             found.append(("hex = '' AND reg = ?", reg))
         for where, value in found:
-            r = self.db.execute('SELECT id, flight, first, last FROM flights WHERE ' + where + ' ORDER BY id DESC LIMIT 1',
-                                (value,)).fetchone()
-            if not r:
-                continue
-            fid, flight, first, last = r
-            if not (m.ts > last + GAP or m.ts < first - GAP or (m.flight and flight and m.flight != flight)):
-                return fid
+            # not only the newest: some aircraft send the last flight's number and the next one's in turn
+            for fid, flight, first, last in self.db.execute(
+                    'SELECT id, flight, first, last FROM flights WHERE ' + where + ' ORDER BY id DESC LIMIT 3', (value,)).fetchall():
+                if m.ts > last + GAP or m.ts < first - GAP:
+                    continue
+                if not (m.flight and flight and m.flight != flight):
+                    return fid
         return None
 
     def add(self, m):

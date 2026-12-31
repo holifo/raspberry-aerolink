@@ -21,9 +21,9 @@ class Statistics extends Flights {
 
   const RANGES = array(7, 30, 90, 365);
 
-  # the first day of the last $days, today being one of them
-  private static function from($days) {
-    return strtotime('today -' . ($days - 1) . ' days');
+  # the first day of the last $days, today being one of them; 0 = since the start
+  protected static function from($days) {
+    return !$days ? 0 : strtotime('today -' . ($days - 1) . ' days');
   }
 
   # each day's flights and messages, and the messages by hour of the day. The database counts in half
@@ -47,20 +47,27 @@ class Statistics extends Flights {
     return array('days' => array_values($out), 'clock' => $clock);
   }
 
+  # All flights, with one = 1 for each real one and 0 for a part of the one before. Before 1.7.0 an aircraft
+  # that sent two flight numbers in turn got a new flight at each change; the same number again within
+  # 45 minutes (GAP in scripts/aerolink/store.py) is the same flight. Takes 0.6 s with 300,000 flights, so only for what is counted since the start
+  protected static function counted() {
+    return '(SELECT *, first > COALESCE(LAG(last) OVER (PARTITION BY hex, CASE hex WHEN \'\' THEN reg END, flight ORDER BY id), 0) + 2700 AS one FROM flights)';
+  }
+
   # how many flights each aircraft made for each airline, with what the aircraft database knows: one walk through
   # the flights for the three lists below. The + keeps SQLite on the index of the time, not of the address
   private function fleet($days) {
     static $got = array();
     if (!isset($got[$days])) {
       $got[$days] = $this->all('SELECT f.hex, f.n, COALESCE(a.reg, f.reg, f.hex) AS name, a.type, a.model, ' . self::OPERATOR . " AS operator FROM
-                                  (SELECT f.hex, " . self::CODE . " AS code, MAX(f.reg) AS reg, COUNT(*) AS n FROM flights f WHERE f.last >= :t AND f.hex <> '' GROUP BY +f.hex, 2) f
+                                  (SELECT f.hex, " . self::CODE . " AS code, MAX(f.reg) AS reg, " . ($days ? 'COUNT(*)' : 'SUM(f.one)') . ' AS n FROM ' . ($days ? 'flights' : self::counted()) . " f WHERE f.last >= :t AND f.hex <> '' GROUP BY +f.hex, 2) f
                                 LEFT JOIN aircraft a ON a.hex = f.hex" . self::airline('f.code') . ' ORDER BY f.n DESC, name', array(':t' => self::from($days)));
     }
     return $got[$days];
   }
 
-  # the ten most common by one of the fleet's columns. $a: the first of its rows, the one with the most flights
-  private function top($days, $by) {
+  # the most common first, by one of the fleet's columns. $a: the first of its rows, the one with the most flights
+  protected function common($days, $by) {
     $out = array();
     foreach ($this->fleet($days) as $a) {
       $k = (string) $a[$by];
@@ -69,11 +76,11 @@ class Statistics extends Flights {
       $out[$k]['n'] += $a['n'];
     }
     uksort($out, function ($a, $b) use ($out) { return $out[$b]['n'] <=> $out[$a]['n'] ?: strcmp($a, $b); });
-    $out = array_slice($out, 0, 10, true);
     foreach ($out as $k => $a) { $out[$k]['name'] = $by === 'hex' ? $a['name'] : (string) $k; }
     return array_values($out);
   }
 
+  private function top($days, $by) { return array_slice($this->common($days, $by), 0, 10); }
   public function operators($days) { return $this->top($days, 'operator'); }
   public function types($days) { return $this->top($days, 'type'); }
   public function regulars($days) { return $this->top($days, 'hex'); }
@@ -117,22 +124,35 @@ class Statistics extends Flights {
   const SECTORS = 36;
   const FAR = 800;           # km: farther than any aircraft is heard directly, so the position is wrong
 
-  # the farthest aircraft in each direction from the station (sector 0 = north, clockwise), and of all
+  # the farthest aircraft in each direction from the station (sector 0 = north, clockwise)
   public function coverage($days) {
-    $out = array_fill(0, self::SECTORS, null);
-    $best = null;
+    $sectors = $this->farthest('ts >= :t', time() - $days * 86400, array_fill(0, self::SECTORS, null));
+    return array('sectors' => $sectors, 'far' => $this->best($sectors));
+  }
+
+  # the sectors with these positions added; read one by one, there can be millions
+  protected function farthest($where, $value, $out) {
     $step = 360 / self::SECTORS;
-    foreach ($this->all('SELECT p.lat, p.lon, p.flight_id FROM positions p WHERE p.ts >= :t', array(':t' => time() - $days * 86400)) as $r) {
+    $a = deg2rad(Config::LAT);
+    $st = $this->db_conn->prepare('SELECT lat, lon, flight_id FROM positions WHERE ' . $where);
+    $st->bindValue(':t', $value, SQLITE3_INTEGER);
+    $rows = $st->execute();
+    while ($r = $rows->fetchArray(SQLITE3_ASSOC)) {
       $km = self::km(Config::LAT, Config::LON, $r['lat'], $r['lon']);
       if ($km > self::FAR) { continue; }
-      $dl = deg2rad($r['lon'] - Config::LON); $a = deg2rad(Config::LAT); $b = deg2rad($r['lat']);
+      $dl = deg2rad($r['lon'] - Config::LON); $b = deg2rad($r['lat']);
       $way = fmod(rad2deg(atan2(sin($dl) * cos($b), cos($a) * sin($b) - sin($a) * cos($b) * cos($dl))) + 360, 360);
       $s = (int) floor(fmod($way + $step / 2, 360) / $step);
       if (!$out[$s] || $km > $out[$s]['km']) { $out[$s] = array('km' => $km, 'id' => $r['flight_id']); }
-      if (!$best || $km > $best['km']) { $best = array('km' => $km, 'flight_id' => $r['flight_id']); }
     }
-    if ($best) { $best += $this->one($best['flight_id']); }
-    return array('sectors' => $out, 'far' => $best);
+    return $out;
+  }
+
+  # the farthest of all the sectors, with its flight
+  protected function best($sectors) {
+    $best = null;
+    foreach (array_filter($sectors) as $s) { if (!$best || $s['km'] > $best['km']) { $best = $s; } }
+    return $best ? array('km' => $best['km'], 'flight_id' => $best['id']) + (array) $this->one($best['id']) : null;
   }
 
   # the drawing: wedges in a circle of 200 around 0,0, and its rings
@@ -158,7 +178,7 @@ class Statistics extends Flights {
   public function time($days) {
     $now = time();
     $first = $this->n('SELECT COALESCE(MIN(x), 0) FROM (SELECT MIN(first) AS x FROM flights UNION SELECT MIN(start) FROM pauses)');
-    $from = max($now - $days * 86400, $first ?: $now);
+    $from = max($days ? $now - $days * 86400 : 0, $first ?: $now);
     $total = $now - $from;
     if ($total < 60) { return array(); }
     $out = array('listening' => $total);

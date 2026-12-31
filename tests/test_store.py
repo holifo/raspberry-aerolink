@@ -40,6 +40,12 @@ class Flights(Base):
         b = self.s.add(replace(MSG, ts=1060, flight='A30124'))
         self.assertNotEqual(a, b)
 
+    def test_two_numbers_in_turn_are_two_flights(self):
+        # RA73211, 26/12/2026: FV5961 and FV5962 every few minutes; each change was a new flight
+        got = [self.s.add(replace(MSG, ts=1000 + 60 * i, flight=('FV5961', 'FV5962')[i % 2])) for i in range(6)]
+        self.assertEqual((len(set(got)), got[0], got[1]), (2, got[2], got[5]))
+        self.assertNotIn(self.s.add(replace(MSG, ts=1000 + 60 * 60, flight='FV5961')), got)
+
     def test_no_number_joins_and_a_late_number_fills_in(self):
         a = self.s.add(replace(MSG, ts=1000, flight=None, reg=None))
         b = self.s.add(replace(MSG, ts=1010))

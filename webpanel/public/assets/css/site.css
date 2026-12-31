@@ -168,6 +168,32 @@ html[dir="rtl"] .hbars .track span { border-radius: 4px 0 0 4px; }
 .lvl-plot u { position: absolute; left: 0; right: 0; border-top: 1px solid var(--pl-line); text-decoration: none; font-size: .7rem; color: var(--pl-faint); }
 .lvl-plot u span { position: absolute; right: 100%; top: -8px; padding-right: 6px; white-space: nowrap; }
 
+/* since the start: the graphs (charts.js) and the presentation */
+.chart { min-width: 0; }
+.chart svg { display: block; max-width: 100%; }
+.chart svg .hit { fill: transparent; }
+.chart svg g:hover > .hit { fill: var(--pl-hover); }
+.ch-head { display: flex; gap: 4px; align-items: flex-start; }
+.ch-head h2 { flex: 1; }
+.ch-head small { font-weight: 400; }
+.ch-b { border: 0; background: none; color: var(--pl-dim); min-width: 32px; height: 30px; margin-top: -5px; border-radius: 6px; }
+.ch-b:hover, .ch-b[aria-pressed=true] { background: var(--pl-track); color: var(--ink); }
+.ch-table { height: 290px; overflow: auto; }
+.ch-table table { width: 100%; font-size: .88rem; }
+.ch-table th { font-weight: 400; padding: 3px 0; }
+.ch-table td { text-align: end; font-variant-numeric: tabular-nums; }
+.ch-table tr + tr { border-top: 1px solid var(--pl-line); }
+.ch-tip { position: fixed; z-index: 2100; background: #1d2733; color: #fff; font-size: .8rem; padding: 3px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none; direction: ltr; }
+.slides { position: fixed; inset: 0; z-index: 2000; background: var(--pl-card); outline: 0; }
+.slides[hidden] { display: none; }
+.sl-page { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; user-select: none; touch-action: none; }
+.sl-page svg { width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); }
+.sl-bar { position: absolute; right: 14px; bottom: 12px; display: flex; align-items: center; gap: 2px; padding: 3px 8px; border: 1px solid var(--pl-line); border-radius: 999px; background: var(--pl-card); color: var(--pl-dim); opacity: .55; }
+.sl-bar:hover, .sl-bar:focus-within { opacity: 1; }
+.sl-bar .ch-b { margin: 0; }
+.sl-n { min-width: 54px; text-align: center; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.is-presenting body { overflow: hidden; }
+
 /* about */
 .ab p { max-width: 75ch; }
 .rel summary { cursor: pointer; font-weight: 600; }

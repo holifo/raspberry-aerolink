@@ -71,6 +71,20 @@ rough ones circles of about 11 km. Most flights never send a position, so they a
   or just no air traffic there. Positions more than 800 km away are taken as wrong and left out.
 - How the time was spent: listening, paused for satellite passes, or stopped by a fault.
 
+### Since the start
+
+The button at the top of Statistics opens everything the station has heard since its first day: the totals, 11 graphs and
+the records. Flights, messages and different aircraft are drawn per day at first, then per week, month and year as the
+station gets older. **The busiest hours of the week** are averages, with the hours of silence counted in.
+
+- **Present** shows a title slide and then each graph on the whole screen. Use the arrow keys, the space bar, a click or a
+  swipe; Esc ends it.
+- The arrow above a graph saves it as a 1920 x 1080 picture, in the light or dark colours you see. The table
+  beside it shows the numbers.
+- **Every aircraft heard** lists them all, 300 at a time, with a search and five orders. The CSV file has every one.
+
+The numbers are counted again after an hour, not at every look: with years of flights that takes a few seconds.
+
 ## Phone app
 
 **About > Phone app** puts the web panel on your home screen. It opens full-screen, and when the station can't be

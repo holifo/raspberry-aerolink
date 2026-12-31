@@ -14,7 +14,7 @@ class Analytics {
   const KEEP_DAYS = 180;
   # controller => actions that are pages people look at
   const PAGES = array('flights' => array('index', 'show'), 'live' => array('index'), 'map' => array('index'),
-                      'statistics' => array('index'), 'messages' => array('index'), 'about' => array('index'));
+                      'statistics' => array('index', 'all', 'aircraft'), 'messages' => array('index'), 'about' => array('index'));
   const BOTS = '/bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|whatsapp|telegram|discord|skype|curl|wget|python|httpclient|okhttp|go-http|java\/|libwww|headless|lighthouse|monitor|uptime|scan/i';
 
   public static function record($controller, $action) {

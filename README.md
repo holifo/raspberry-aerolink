@@ -50,7 +50,7 @@
     <td align="center" width="33%"><a href="docs/assets/screenshots/flight.jpg"><img src="docs/assets/screenshots/flight.jpg" width="300" alt="A flight"></a><br><sub><b>A flight</b>: the aircraft, its track, signal and messages</sub></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/statistics.jpg"><img src="docs/assets/screenshots/statistics.jpg" width="300" alt="Statistics"></a><br><sub><b>Statistics</b>: hours, channels, operators and coverage</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/statistics.jpg"><img src="docs/assets/screenshots/statistics.jpg" width="300" alt="Statistics"></a><br><sub><b>Statistics</b>: everything since the first day, as graphs to present</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/settings.jpg"><img src="docs/assets/screenshots/settings.jpg" width="300" alt="Settings"></a><br><sub><b>Settings</b>: every setting in the browser, behind a sign-in</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/phone.jpg"><img src="docs/assets/screenshots/phone.jpg" width="300" alt="On a phone"></a><br><sub><b>On a phone</b>: every page fits, light or dark</sub></td>
   </tr>
@@ -102,6 +102,15 @@ the sky. Don't use it for navigation.
 ## What is new
 
 <details open>
+<summary><b>1.7: everything since the first day</b></summary>
+
+- One page with all the station has heard since the start: totals, 11 graphs and records.
+- Show the graphs on the whole screen as a presentation, or save each as a picture for a slide.
+- A list of every aircraft ever heard, also as a CSV file.
+
+</details>
+
+<details>
 <summary><b>1.6: airlines and destinations by name</b></summary>
 
 - The airline of a flight, from its flight number: in the list, the filter, the search and the statistics.
@@ -219,7 +228,7 @@ Raspberry-SatWX 1.9.0 and Raspberry-Downlink 1.13.0 or newer beside it. See
 - **Live:** a moving spectrum and waterfall of the band, the signal on every channel, the newest messages as they arrive, and a check of the gain and the antenna.
 - **Messages:** each with a sentence in plain words and the original under it. Formats only the airline can read are shown as they are.
 - **Map:** aircraft pointing the way they fly, exact positions as dots, rough ones as 11 km circles.
-- **Statistics:** over 7, 30, 90 or 365 days: flights and messages per day, hours, channels, airlines, destinations, aircraft types, records, the coverage in each direction, listening time.
+- **Statistics:** over 7, 30, 90 or 365 days: flights and messages per day, hours, channels, airlines, destinations, aircraft types, records, the coverage in each direction, listening time. **Since the start** has it all from the first day, with graphs to present or save as pictures, and every aircraft heard.
 - **[Phone app](docs/webpanel.md#phone-app):** on the home screen, readable without a connection, with notifications while it is open.
 
 **The Admin panel** (`/admin/settings`, behind a sign-in)

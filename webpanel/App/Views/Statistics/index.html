@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="page-head"><h1 class="page-title">{{ lang['nav_statistics'] }}</h1></div>
+<div class="page-head"><h1 class="page-title">{{ lang['nav_statistics'] }}</h1>
+  <div class="head-links"><a class="chip is-on" href="/statistics/all"><i class="fas fa-chart-line" aria-hidden="true"></i> {{ lang['h_title'] }}</a><a class="chip" href="/statistics/aircraft">{{ lang['h_list'] }}</a></div></div>
 <div class="kpis">
   <div class="kpi"><b>{{ totals.flights|number_format(0, '', ' ') }}</b><span>{{ lang['s_flights'] }}</span></div>
   <div class="kpi"><b>{{ totals.messages|number_format(0, '', ' ') }}</b><span>{{ lang['s_messages'] }}</span></div>

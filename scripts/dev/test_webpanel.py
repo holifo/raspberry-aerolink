@@ -52,7 +52,7 @@ LIBS = {
     'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json': 'world-atlas/countries-110m.json',
 }
 PUBLIC = ['/', '/flights', '/flights?q=aegean', '/flights?day={day}', '/flights/show?id=1', '/flights/show?id=2', '/map',
-          '/statistics', '/statistics?days=7', '/statistics?days=365', '/about', '/live', '/admin/login']
+          '/statistics', '/statistics?days=7', '/statistics?days=365', '/statistics/all', '/statistics/aircraft', '/statistics/aircraft?q=turkish&sort=last', '/about', '/live', '/admin/login']
 PUBLIC_DATA = ['/live/spectrum', '/flights/data', '/flights/data?q=A3', '/flights/status', '/map/data?hours=24', '/live/data', '/flights/photo?id=1', '/about/news', '/about/manifest']
 PRIVATE = ['/messages', '/messages?kind=cpdlc', '/admin/settings', '/admin/security', '/admin/analytics', '/admin/analytics?days=7', '/admin/log']
 LANGS = ['en', 'de', 'fr', 'it', 'es', 'gr', 'cn', 'hi', 'ar']
@@ -206,7 +206,7 @@ def checks(site, work):
     print('Signed out')
     pages(site, public, 'page')
     leaks = []
-    for p in public + PUBLIC_DATA:
+    for p in public + PUBLIC_DATA + ['/statistics/csv']:
         body = site.get(p)[1]
         if SECRET in body or 'CLIMB TO' in body or 'ATIS LGAV' in body or 'Climb to' in body or '(ATIS)' in body:
             leaks.append(p)
@@ -268,6 +268,50 @@ def checks(site, work):
     check(rows[0]['operator'] == 'Turkish Airlines' and rows[0]['dest'] == 'LCLK' and rows[0]['dest_name'] == 'Larnaca', 'both in the CSV')
     page = site.get('/statistics')[1]
     check('id="dests"' in page and 'Larnaca' in page and 'Turkish Airlines' in page and 'SOME BANK' not in page, 'airlines and destinations in the statistics')
+    # everything since the station's first day
+    con = sqlite3.connect(work / 'panel.db')
+    one = lambda sql: con.execute(sql).fetchone()
+    con.execute("INSERT INTO flights (hex, flight, reg, first, last, messages) VALUES ('', '</script><b>', 'N-ONLY', ?, ?, 2)", (time.time() // 1 - 90, time.time() // 1 - 60))
+    # as stored before 1.7.0: two numbers sent in turn, a new flight at each change; two flights, not six
+    con.executemany("INSERT INTO flights (hex, flight, reg, first, last, messages) VALUES ('151DFB', ?, 'RA73211', ?, ?, 0)",
+                    [('FV596%d' % (1 + i % 2), time.time() // 1 - 3000 + 60 * i, time.time() // 1 - 2990 + 60 * i) for i in range(6)])
+    con.execute('DELETE FROM summary')
+    con.commit()
+    page = site.get('/statistics/all')[1]
+    got = json.loads(re.search(r'<script type="application/json" id="all-data">(.*?)</script>', page, re.S).group(1))
+    n, first, craft = one("SELECT COUNT(*) - 4, MIN(first), COUNT(DISTINCT CASE hex WHEN '' THEN reg ELSE hex END) FROM flights")
+    sent = one('SELECT SUM(n) FROM hourly')[0]
+    check((got['flights'], got['messages'], got['aircraft']) == (n, sent, craft) and got['first'] <= first, 'since the start: flights, messages, aircraft %s' % [got[k] for k in ('flights', 'messages', 'aircraft')])
+    check(sum(b['flights'] for b in got['time']) == n and sum(b['messages'] for b in got['time']) == sent and got['time'][-1]['aircraft'] == craft
+          and [b['aircraft'] for b in got['time']] == sorted(b['aircraft'] for b in got['time']), 'its graphs over time add up')
+    check(len(got['week']) == 7 and all(len(d) == 24 for d in got['week']) and max(map(max, got['week'])) > 0, 'the week by the hour')
+    check(got['operators'][0]['n'] >= got['operators'][-1]['n'] and 'Turkish Airlines' in [o['name'] for o in got['operators']] and got['airlines'] >= len(got['operators'])
+          and {'name': 'Larnaca (LCLK)', 'n': one("SELECT COUNT(*) FROM flights WHERE dest = 'LCLK'")[0]} in got['dests'], 'airlines and destinations')
+    check(sum(k['n'] for k in got['kinds']) == craft and got['kinds'][-1]['kind'] == '' and got['far']['km'] > 0 and got['cover']['wedges'], 'kinds of aircraft and coverage')
+    con.execute('UPDATE flights SET messages = 99999 WHERE id = 1')
+    con.execute('INSERT INTO positions (flight_id, ts, lat, lon, alt, coarse) VALUES (1, 1, 36.1, 36.0, 0, 0)')   # 713 km east
+    con.commit()
+    check(site.get('/statistics/all')[1].count('99999') == 0, 'counted once an hour, not at every look')
+    con.execute('UPDATE summary SET ts = ts - 7200')
+    con.commit()
+    page = site.get('/statistics/all')[1]
+    new = json.loads(re.search(r'id="all-data">(.*?)</script>', page, re.S).group(1))
+    check('99999' in page and new['far']['km'] > 700 and len(new['cover']['wedges']) >= len(got['cover']['wedges']), 'and again after an hour, with the new positions')
+    con.execute('DELETE FROM positions WHERE ts = 1')
+    con.execute('DELETE FROM summary')
+    html = site.get('/statistics/aircraft')[1]
+    check(html.count('class="ac-row"') == craft and all(x in html for x in ('/flights?q=TC-JVB', 'N-ONLY', 'BOEING 737-800')), 'every aircraft heard')
+    html = site.get('/statistics/aircraft?q=turkish')[1]
+    check(html.count('class="ac-row"') == 1 and 'TC-JVB' in html, 'searched by airline')
+    rows = list(csv.DictReader(io.StringIO(site.get('/statistics/csv')[1].lstrip('\ufeff'))))
+    check(len(rows) == craft and sum(int(r['flights']) for r in rows) == n and rows[0]['first'][:2] == '20', 'every aircraft as a file')
+    for p in ('/statistics/aircraft?q[]=a&sort[]=b', '/statistics/aircraft?sort=;DROP', '/statistics/aircraft?q=%27%22%25_', '/statistics/csv?q[]=1'):
+        r = site.get(p)
+        check(r[0] == 200 and not BAD.search(r[1]), 'odd input ' + p)
+    check('href="/statistics/all"' in site.get('/statistics')[1], 'the statistics page leads to it')
+    con.execute("DELETE FROM flights WHERE reg IN ('N-ONLY', 'RA73211')")
+    con.commit()
+    con.close()
     # a day that has such a flight: early in the morning yesterday may have none
     both = data('q=Aegean&day=' + time.strftime('%Y-%m-%d', time.localtime(data('q=Aegean')[0]['last'])))
     check(both and len(both) < len(data('q=Aegean')) and all(r['operator'] == 'Aegean Airlines' for r in both), 'a search within a day')

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% macro who(f, lang) %}<a href="/flights/show?id={{ f.id }}">{{ f.name }}</a> <span class="dim">{{ f.last|date('d/m/Y') }}</span>{% endmacro %}
+{% block body %}
+<div class="page-head">
+  <h1 class="page-title">{{ lang['h_title'] }}<small>{{ lang['h_sub']|replace({'{d}': all.first|date('d/m/Y')}) }}</small></h1>
+  <div class="head-links">{% if all.flights %}<button type="button" class="chip is-on" id="present" hidden><i class="fas fa-play" aria-hidden="true"></i> {{ lang['h_present'] }}</button>{% endif %}
+    <a class="chip" href="/statistics/aircraft">{{ lang['h_list'] }}</a>
+    <a class="back-link" href="/statistics">{{ lang['nav_statistics'] }}</a></div>
+</div>
+<div class="kpis">
+  {% for k, v in {'nav_flights': all.flights, 'nav_messages': all.messages, 'h_craft': all.aircraft, 'h_airlines': all.airlines, 'h_types': all.types, 'h_places': all.places, 'h_hours': all.listening // 3600} %}<div class="kpi"><b>{{ v|number_format(0, '', ' ') }}</b><span>{{ lang[k] }}</span></div>{% endfor %}
+  {% if all.far %}<div class="kpi"><b><bdi dir="ltr">{{ all.far.km }} km</bdi></b><span>{{ lang['s_far'] }}: <a href="/flights/show?id={{ all.far.id }}">{{ all.far.name }}</a></span></div>{% endif %}
+</div>
+{% if all.flights %}
+<div class="two" id="charts"></div>
+<section class="panel" id="records"><h2>{{ lang['s_records'] }}</h2>
+  <dl class="recs">
+    {% if all.busiest %}<dt>{{ lang['s_rec_day'] }}</dt><dd>{{ all.busiest.day|date('d/m/Y') }} <b>{{ all.busiest.n }}</b></dd>{% endif %}
+    {% if all.records.messages is defined %}<dt>{{ lang['s_rec_messages'] }}</dt><dd>{{ _self.who(all.records.messages) }} <b>{{ all.records.messages.v }}</b></dd>{% endif %}
+    {% if all.records.long is defined %}<dt>{{ lang['s_rec_long'] }}</dt><dd>{{ _self.who(all.records.long) }} <b><bdi dir="ltr">{{ '%d:%02d h'|format(all.records.long.v // 3600, all.records.long.v % 3600 // 60) }}</bdi></b></dd>{% endif %}
+    {% if all.records.level is defined %}<dt>{{ lang['s_rec_level'] }}</dt><dd>{{ _self.who(all.records.level) }} <b><bdi dir="ltr">{{ all.records.level.v|round(1) }} dB</bdi></b></dd>{% endif %}
+  </dl></section>
+{% else %}<div class="panel empty">{{ lang['s_nodata'] }}</div>{% endif %}
+<p class="note">{{ lang['h_asof']|replace({'{t}': all.at|date(constant('Config\\Config::DATETIME_FORMAT'))}) }}</p>
+<script type="application/json" id="all-data">{{ all|merge({'station': constant('Config\\Config::STATION_TITLE'), 'from': all.first|date('d/m/Y'), 'to': all.at|date('d/m/Y'), 'file': all.at|date('Y-m-d')})|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+{% endblock %}
+{% block js_includes %}<script src="{{ asset('/assets/js/charts.js') }}"></script>{% endblock %}

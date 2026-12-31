@@ -57,6 +57,24 @@ abstract class Controller {
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
   }
 
+  # a list as a file for a spreadsheet: these columns of its rows
+  protected static function csv($rows, $name, $cols) {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $name . '-' . date('Y-m-d') . '.csv"');
+    header('Cache-Control: no-store');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF");
+    fputcsv($out, $cols, ',', '"', '');
+    foreach ($rows as $r) {
+      if (isset($r['dest'])) { $r['dest_name'] = Airports::city($r['dest']); }
+      fputcsv($out, array_map(function ($k) use ($r) {
+        if ($k === 'first' || $k === 'last') { return date('Y-m-d H:i:s', $r[$k]); }
+        # a flight's name comes from the air: a spreadsheet must not take it for a formula
+        return is_string($r[$k] ?? null) && preg_match('/^[=+\-@\t\r]/', $r[$k]) ? "'" . $r[$k] : $r[$k] ?? null;
+      }, $cols), ',', '"', '');
+    }
+  }
+
   # establishes connection with database
   private function connectToDB() {
     $this->db_conn = new \SQLite3(Config::DB_FILE);

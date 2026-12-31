@@ -59,22 +59,8 @@ class FlightsController extends \Lib\Controller {
 
   # the list as a file for a spreadsheet, up to 5000 flights
   public function csvAction($args) {
-    $rows = $this->loadModel('Flights')->find(self::asked($args), 5000);
-    header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="flights-' . date('Y-m-d') . '.csv"');
-    header('Cache-Control: no-store');
-    $out = fopen('php://output', 'w');
-    fwrite($out, "\xEF\xBB\xBF");
-    $cols = array('flight', 'reg', 'type', 'model', 'operator', 'dest', 'dest_name', 'hex', 'first', 'last', 'messages', 'best_level');
-    fputcsv($out, $cols, ',', '"', '');
-    foreach ($rows as $r) {
-      $r['dest_name'] = \Lib\Airports::city((string) $r['dest']);
-      fputcsv($out, array_map(function ($k) use ($r) {
-        if ($k === 'first' || $k === 'last') { return date('Y-m-d H:i:s', $r[$k]); }
-        # a flight's name comes from the air: a spreadsheet must not take it for a formula
-        return is_string($r[$k]) && preg_match('/^[=+\-@\t\r]/', $r[$k]) ? "'" . $r[$k] : $r[$k];
-      }, $cols), ',', '"', '');
-    }
+    self::csv($this->loadModel('Flights')->find(self::asked($args), 5000), 'flights',
+      array('flight', 'reg', 'type', 'model', 'operator', 'dest', 'dest_name', 'hex', 'first', 'last', 'messages', 'best_level'));
   }
 
   public function statusAction($args) {

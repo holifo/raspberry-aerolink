@@ -14,7 +14,7 @@
   <p class="set-intro">{{ lang['an_intro'] }}</p>
   {% if not constant('Config\\Config::PAGE_ANALYTICS') %}<div class="alert alert-info">{{ lang['an_off'] }}</div>{% endif %}
   {% if an is null %}<div class="alert alert-warning">{{ lang['an_no_table'] }}</div>{% else %}
-  {% set names = {'/flights': lang['nav_flights'], '/flights/show': lang['an_one'], '/live': lang['nav_live'], '/map': lang['nav_map'], '/statistics': lang['nav_statistics'],
+  {% set names = {'/flights': lang['nav_flights'], '/flights/show': lang['an_one'], '/live': lang['nav_live'], '/map': lang['nav_map'], '/statistics': lang['nav_statistics'], '/statistics/all': lang['h_title'], '/statistics/aircraft': lang['h_list'],
                   '/messages': lang['nav_messages'], '/about': lang['nav_about'], 'desktop': lang['an_desktop'], 'phone': lang['an_phone'], 'tablet': lang['an_tablet']} %}
   <nav class="chips an-range" aria-label="{{ lang['an_range'] }}">
     {% for d in ranges %}<a class="chip{% if d == an.days %} is-on{% endif %}" href="/admin/analytics?days={{ d }}"{% if d == an.days %} aria-current="true"{% endif %}>{{ lang['an_days']|replace({'{n}': d}) }}</a>{% endfor %}

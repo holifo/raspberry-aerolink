@@ -2,6 +2,21 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.7.0 (2026-12-31)
+
+### Added
+- **Statistics > Since the start:** everything the station has heard since its first day, on one page. How many flights,
+  messages, aircraft, airlines, types and destinations; 11 graphs, such as flights over time, the busiest hours of the week,
+  airlines, aircraft types and coverage; and the records.
+- **Present** shows the graphs one by one on the whole screen. Every graph can be saved as a 1920 x 1080
+  picture, light or dark, for a slide.
+- **Every aircraft heard:** a list of all of them with type, operator, flights and messages, a search and a CSV file.
+
+### Fixed
+- An aircraft that sends two flight numbers in turn no longer gets a new flight at each change. The flights already
+  stored stay as they are; the statistics count such parts as one flight.
+- In Arabic, the logo at the foot of the page was cut off.
+
 ## Raspberry-AeroLink v1.6.1 (2026-12-31)
 
 ### Added
