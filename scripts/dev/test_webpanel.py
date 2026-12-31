@@ -289,14 +289,15 @@ def checks(site, work):
           and {'name': 'Larnaca (LCLK)', 'n': one("SELECT COUNT(*) FROM flights WHERE dest = 'LCLK'")[0]} in got['dests'], 'airlines and destinations')
     check(sum(k['n'] for k in got['kinds']) == craft and got['kinds'][-1]['kind'] == '' and got['far']['km'] > 0 and got['cover']['wedges'], 'kinds of aircraft and coverage')
     con.execute('UPDATE flights SET messages = 99999 WHERE id = 1')
-    con.execute('INSERT INTO positions (flight_id, ts, lat, lon, alt, coarse) VALUES (1, 1, 36.1, 36.0, 0, 0)')   # 713 km east
+    con.execute('INSERT INTO positions (flight_id, ts, lat, lon, alt, coarse) VALUES (1, 1, ?, ?, 0, 0)',
+                (settings.merged()['latitude'], settings.merged()['longitude'] + 8))   # about 700 km east of the station
     con.commit()
     check(site.get('/statistics/all')[1].count('99999') == 0, 'counted once an hour, not at every look')
     con.execute('UPDATE summary SET ts = ts - 7200')
     con.commit()
     page = site.get('/statistics/all')[1]
     new = json.loads(re.search(r'id="all-data">(.*?)</script>', page, re.S).group(1))
-    check('99999' in page and new['far']['km'] > 700 and len(new['cover']['wedges']) >= len(got['cover']['wedges']), 'and again after an hour, with the new positions')
+    check('99999' in page and new['far']['km'] > 650 and len(new['cover']['wedges']) >= len(got['cover']['wedges']), 'and again after an hour, with the new positions')
     con.execute('DELETE FROM positions WHERE ts = 1')
     con.execute('DELETE FROM summary')
     html = site.get('/statistics/aircraft')[1]
