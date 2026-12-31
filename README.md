@@ -104,6 +104,7 @@ the sky. Don't use it for navigation.
 <details open>
 <summary><b>1.7: everything since the first day</b></summary>
 
+- The install works where sudo asks for a password, as on a Debian PC (1.7.1).
 - One page with all the station has heard since the start: totals, 11 graphs and records.
 - Show the graphs on the whole screen as a presentation, or save each as a picture for a slide.
 - A list of every aircraft ever heard, also as a CSV file.
