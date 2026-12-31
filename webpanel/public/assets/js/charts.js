@@ -7,7 +7,7 @@
   var locale = window.AL1_LOCALE || 'en', FONT = '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif';
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function num(n) { return String(Math.round(n * 10) / 10).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); }
+  function num(n) { return String(Math.round(n * (n < 1 ? 100 : 10)) / (n < 1 ? 100 : 10)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); }
   function r1(n) { return Math.round(n * 10) / 10; }
   function colours() {
     var s = getComputedStyle(document.documentElement), c = {};
@@ -84,8 +84,9 @@
       return p.svg + '<path d="' + line + 'V' + r1(p.y + p.h) + 'H' + r1(p.x) + 'Z" fill="' + c.bar + '" fill-opacity=".12"/><path d="' + line + '" fill="none" stroke="' + c.bar + '" stroke-width="' + r1(f / 6) + '" stroke-linejoin="round"/>' + dots;
     } };
 
-  function lying(rows) {
-    return { empty: !rows.length, rows: function () { return rows.map(function (r) { return [r.name, num(r.n)]; }); },
+  // one: with a filter there can be a single bar left, which says nothing
+  function lying(rows, one) {
+    return { empty: !rows.length || (one && rows.length < 2), rows: function () { return rows.map(function (r) { return [r.name, num(r.n)]; }); },
       draw: function (b, f, c) {
         var top = Math.max.apply(null, rows.map(function (r) { return r.n; })), left = Math.min(b.w * .46, Math.max.apply(null, rows.map(function (r) { return wide(r.name, f); }))) + f * .8;
         var right = wide(num(top), f, true) + f * .8, row = Math.min(b.h / rows.length, f * 3.4), bar = Math.min(row * .55, f * 1.5), out = '', y = b.y;
@@ -145,18 +146,18 @@
     { id: 'messages', title: tr('nav_messages', 'Messages'), sub: per, by: columns('messages') },
     { id: 'aircraft', title: tr('h_growth', 'Different aircraft heard so far'), by: growth },
     { id: 'week', title: tr('h_week', 'The busiest hours of the week'), sub: tr('h_week_sub', 'messages per hour, on average'), by: week },
-    { id: 'airlines', title: tr('s_operators', 'Flights by operator'), by: lying(D.operators) },
-    { id: 'types', title: tr('s_types', 'Flights by aircraft type'), by: lying(named(D.top_types, function (r) { return [r.model]; })) },
-    { id: 'destinations', title: tr('s_dests', 'Most common destinations'), sub: flights, by: lying(D.dests) },
+    { id: 'airlines', title: tr('s_operators', 'Flights by operator'), by: lying(D.operators, D.filtered) },
+    { id: 'types', title: tr('s_types', 'Flights by aircraft type'), by: lying(named(D.top_types, function (r) { return [r.model]; }), D.filtered) },
+    { id: 'destinations', title: tr('s_dests', 'Most common destinations'), sub: flights, by: lying(D.dests, D.filtered) },
     { id: 'regulars', title: tr('s_regulars', 'Aircraft on the most flights'), sub: flights, by: lying(named(D.regulars, function (r) { return [r.type, r.operator]; })) },
-    { id: 'kinds', title: tr('h_kinds', 'Kinds of aircraft'), sub: tr('h_craft', 'Different aircraft'), by: lying(D.kinds.map(function (k) { return { name: tr('ak_' + (k.kind || 'unknown'), k.kind), n: k.n }; })) },
+    { id: 'kinds', title: tr('h_kinds', 'Kinds of aircraft'), sub: tr('h_craft', 'Different aircraft'), by: lying(D.kinds.map(function (k) { return { name: tr('ak_' + (k.kind || 'unknown'), k.kind), n: k.n }; }), D.filtered) },
     { id: 'coverage', title: tr('s_cover', 'Coverage'), sub: tr('s_far', 'Farthest') + (D.far ? ': ' + D.far.km + ' km' : ''), by: cover },
     { id: 'channels', title: tr('s_channels', 'Messages per channel'), by: lying(D.channels.map(function (c) { return { name: (c.freq / 1e6).toFixed(3) + ' MHz \u00b7 ' + (c.freq < 135e6 ? 'ACARS' : 'VDL2'), n: c.n }; })) }
   ].filter(function (g) { return !g.by.empty; });
 
   // the title slide: the station and its numbers
   function first(c) {
-    var out = text(100, 190, D.station, 58, c.ink, '', true) + text(100, 250, D.from + ' \u2013 ' + D.to, 30, c.dim), big = [
+    var out = text(100, 190, D.station, 58, c.ink, '', true) + text(100, 250, D.from + ' \u2013 ' + D.to, 30, c.dim) + (D.filter ? text(100, 305, fit(D.filter, 30, 1400), 30, c.ink) : ''), big = [
       [num(D.flights), flights], [num(D.messages), tr('nav_messages', 'Messages')], [num(D.aircraft), tr('h_craft', 'Different aircraft')], [num(D.airlines), tr('h_airlines', 'Airlines and operators')],
       [num(D.types), tr('h_types', 'Aircraft types')], [num(D.places), tr('h_places', 'Destinations')], [num(Math.floor(D.listening / 3600)), tr('h_hours', 'Hours of listening')]];
     if (D.far) { big.push([D.far.km + ' km', tr('s_far', 'Farthest')]); }
@@ -166,7 +167,7 @@
   function slide(g, w) {
     var c = colours(), out = '<rect width="1600" height="900" fill="' + c.card + '"/>';
     if (!g) { out += first(c); } else {
-      out += text(80, 100, g.title, 44, c.ink, '', true) + (g.sub ? text(80, 144, g.sub, 26, c.dim) : '') + g.by.draw({ x: 80, y: 190, w: 1440, h: 610 }, 24, c) + text(80, 862, D.station + ' \u00b7 ' + D.from + ' \u2013 ' + D.to, 20, c.dim);
+      out += text(80, 100, g.title, 44, c.ink, '', true) + (g.sub ? text(80, 144, g.sub, 26, c.dim) : '') + g.by.draw({ x: 80, y: 190, w: 1440, h: 610 }, 24, c) + text(80, 862, fit(D.station + ' \u00b7 ' + D.from + ' \u2013 ' + D.to + (D.filter ? ' \u00b7 ' + D.filter : ''), 20, 1150), 20, c.dim);
     }
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="' + (w || 1600) + '" height="' + (w || 1600) * 9 / 16 + '" role="img" direction="ltr" font-family="' + esc(FONT) + '"><title>' + esc(g ? g.title : D.station) + '</title>' + out + '</svg>';
   }
@@ -178,7 +179,7 @@
       v.getContext('2d').drawImage(img, 0, 0, 1920, 1080);
       v.toBlob(function (blob) {
         var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = 'aerolink-' + (g ? g.id : 'summary') + '-' + D.file + '.png';
+        a.href = URL.createObjectURL(blob); a.download = 'aerolink-' + (g ? g.id : 'summary') + (D.filtered ? '-filtered-' : '-') + D.file + '.png';
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
       }, 'image/png');

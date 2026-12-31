@@ -2,6 +2,13 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.8.0 (2026-12-31)
+
+### Added
+- **Filters on Statistics > Since the start:** from and to a day, the operator, the kind and type of aircraft, and the
+  destination, alone or together. Every number, graph, slide and saved picture follows them, and the slides say which are set.
+- The same filters on **Every aircraft heard** and its CSV file.
+
 ## Raspberry-AeroLink v1.7.1 (2026-12-31)
 
 ### Fixed

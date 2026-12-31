@@ -21,9 +21,9 @@ class Statistics extends Flights {
 
   const RANGES = array(7, 30, 90, 365);
 
-  # the first day of the last $days, today being one of them; 0 = since the start
-  protected static function from($days) {
-    return !$days ? 0 : strtotime('today -' . ($days - 1) . ' days');
+  # the first day of the last $days, today being one of them
+  private static function from($days) {
+    return strtotime('today -' . ($days - 1) . ' days');
   }
 
   # each day's flights and messages, and the messages by hour of the day. The database counts in half
@@ -47,27 +47,20 @@ class Statistics extends Flights {
     return array('days' => array_values($out), 'clock' => $clock);
   }
 
-  # All flights, with one = 1 for each real one and 0 for a part of the one before. Before 1.7.0 an aircraft
-  # that sent two flight numbers in turn got a new flight at each change; the same number again within
-  # 45 minutes (GAP in scripts/aerolink/store.py) is the same flight. Takes 0.6 s with 300,000 flights, so only for what is counted since the start
-  protected static function counted() {
-    return '(SELECT *, first > COALESCE(LAG(last) OVER (PARTITION BY hex, CASE hex WHEN \'\' THEN reg END, flight ORDER BY id), 0) + 2700 AS one FROM flights)';
-  }
-
   # how many flights each aircraft made for each airline, with what the aircraft database knows: one walk through
   # the flights for the three lists below. The + keeps SQLite on the index of the time, not of the address
   private function fleet($days) {
     static $got = array();
     if (!isset($got[$days])) {
       $got[$days] = $this->all('SELECT f.hex, f.n, COALESCE(a.reg, f.reg, f.hex) AS name, a.type, a.model, ' . self::OPERATOR . " AS operator FROM
-                                  (SELECT f.hex, " . self::CODE . " AS code, MAX(f.reg) AS reg, " . ($days ? 'COUNT(*)' : 'SUM(f.one)') . ' AS n FROM ' . ($days ? 'flights' : self::counted()) . " f WHERE f.last >= :t AND f.hex <> '' GROUP BY +f.hex, 2) f
+                                  (SELECT f.hex, " . self::CODE . " AS code, MAX(f.reg) AS reg, COUNT(*) AS n FROM flights f WHERE f.last >= :t AND f.hex <> '' GROUP BY +f.hex, 2) f
                                 LEFT JOIN aircraft a ON a.hex = f.hex" . self::airline('f.code') . ' ORDER BY f.n DESC, name', array(':t' => self::from($days)));
     }
     return $got[$days];
   }
 
   # the most common first, by one of the fleet's columns. $a: the first of its rows, the one with the most flights
-  protected function common($days, $by) {
+  private function common($days, $by) {
     $out = array();
     foreach ($this->fleet($days) as $a) {
       $k = (string) $a[$by];
@@ -175,10 +168,11 @@ class Statistics extends Flights {
   }
 
   # the share of the last days spent listening and not, by reason; from the first flight on
-  public function time($days) {
-    $now = time();
+  public function time($days) { return $this->between(time() - $days * 86400, time()); }
+
+  protected function between($from, $now) {
     $first = $this->n('SELECT COALESCE(MIN(x), 0) FROM (SELECT MIN(first) AS x FROM flights UNION SELECT MIN(start) FROM pauses)');
-    $from = max($days ? $now - $days * 86400 : 0, $first ?: $now);
+    $from = max($from, $first ?: $now);
     $total = $now - $from;
     if ($total < 60) { return array(); }
     $out = array('listening' => $total);

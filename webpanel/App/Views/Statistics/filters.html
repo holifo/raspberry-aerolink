@@ -1,0 +1,22 @@
+{# the filters of Since the start and Every aircraft heard, inside their form #}
+    <label class="day"><span>{{ lang['h_from'] }}</span><input class="form-control form-control-sm" type="date" name="from" value="{{ f.from }}" max="{{ 'now'|date('Y-m-d') }}"></label>
+    <label class="day"><span>{{ lang['h_to'] }}</span><input class="form-control form-control-sm" type="date" name="to" value="{{ f.to }}" max="{{ 'now'|date('Y-m-d') }}"></label>
+    <select class="form-control form-control-sm" name="op" aria-label="{{ lang['f_op'] }}">
+      <option value="">{{ lang['f_op'] }}</option>
+      {% if f.op and f.op not in choices.op %}<option value="{{ f.op }}" selected>{{ f.op }}</option>{% endif %}
+      {% for o in choices.op %}<option value="{{ o }}"{{ f.op == o ? ' selected' }}>{{ o }}</option>{% endfor %}
+    </select>
+    <select class="form-control form-control-sm" name="ac" aria-label="{{ lang['f_ac'] }}">
+      <option value="">{{ lang['f_ac'] }}</option>
+      {% for k in kinds %}<option value="{{ k }}"{{ f.ac == k ? ' selected' }}>{{ lang['ak_' ~ k] }}</option>{% endfor %}
+    </select>
+    <select class="form-control form-control-sm" name="type" aria-label="{{ lang['h_all_types'] }}">
+      <option value="">{{ lang['h_all_types'] }}</option>
+      {% if f.type and choices.type[f.type] is not defined %}<option value="{{ f.type }}" selected>{{ f.type }}</option>{% endif %}
+      {% for k, m in choices.type %}<option value="{{ k }}"{{ f.type == k ? ' selected' }}>{{ k }}{{ m ? ' · ' ~ m }}</option>{% endfor %}
+    </select>
+    <select class="form-control form-control-sm" name="dest" aria-label="{{ lang['h_all_dests'] }}">
+      <option value="">{{ lang['h_all_dests'] }}</option>
+      {% if f.dest and choices.dest[f.dest] is not defined %}<option value="{{ f.dest }}" selected>{{ f.dest }}</option>{% endif %}
+      {% for k, n in choices.dest %}<option value="{{ k }}"{{ f.dest == k ? ' selected' }}>{{ n }}</option>{% endfor %}
+    </select>

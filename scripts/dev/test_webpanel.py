@@ -52,7 +52,7 @@ LIBS = {
     'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json': 'world-atlas/countries-110m.json',
 }
 PUBLIC = ['/', '/flights', '/flights?q=aegean', '/flights?day={day}', '/flights/show?id=1', '/flights/show?id=2', '/map',
-          '/statistics', '/statistics?days=7', '/statistics?days=365', '/statistics/all', '/statistics/aircraft', '/statistics/aircraft?q=turkish&sort=last', '/about', '/live', '/admin/login']
+          '/statistics', '/statistics?days=7', '/statistics?days=365', '/statistics/all', '/statistics/all?op=Ryanair&from={day}', '/statistics/aircraft?ac=narrow&to={day}', '/statistics/aircraft', '/statistics/aircraft?q=turkish&sort=last', '/about', '/live', '/admin/login']
 PUBLIC_DATA = ['/live/spectrum', '/flights/data', '/flights/data?q=A3', '/flights/status', '/map/data?hours=24', '/live/data', '/flights/photo?id=1', '/about/news', '/about/manifest']
 PRIVATE = ['/messages', '/messages?kind=cpdlc', '/admin/settings', '/admin/security', '/admin/analytics', '/admin/analytics?days=7', '/admin/log']
 LANGS = ['en', 'de', 'fr', 'it', 'es', 'gr', 'cn', 'hi', 'ar']
@@ -310,7 +310,41 @@ def checks(site, work):
         r = site.get(p)
         check(r[0] == 200 and not BAD.search(r[1]), 'odd input ' + p)
     check('href="/statistics/all"' in site.get('/statistics')[1], 'the statistics page leads to it')
+    # the filters: every number and graph follows them
+    def of(q):
+        page = site.get('/statistics/all?' + q)[1]
+        return page, json.loads(re.search(r'id="all-data">(.*?)</script>', page, re.S).group(1))
+    sums = lambda g: (sum(b['flights'] for b in g['time']), sum(b['messages'] for b in g['time']), g['time'][-1]['aircraft'])
+    con.execute("UPDATE flights SET messages = 7 WHERE id = 1")
+    con.commit()
+    html, g = of('op=Turkish+Airlines')
+    want = one("SELECT COUNT(*), SUM(messages), 1 FROM flights WHERE hex = '4B1900'")
+    check((g['flights'], g['messages'], g['aircraft']) == want == sums(g) and [o['name'] for o in g['operators']] == ['Turkish Airlines'] and [r['name'] for r in g['regulars']] == ['TC-JVB']
+          and [d['name'] for d in g['dests']] == ['Larnaca (LCLK)'] and not g['channels'] and round(sum(map(sum, g['week']))) > 0, 'only one airline')
+    check('Turkish Airlines' in g['filter'] and '<option value="Ryanair"' in html and '<option value="Turkish Airlines" selected' in html and 'href="/statistics/aircraft?op=Turkish%20Airlines"' in html, 'the filter stays, in the form, on the slides and in the link to the list')
+    html, g = of('ac=wide')
+    check([t['name'] for t in g['top_types']] == ['B77W'] and [k['kind'] for k in g['kinds']] == ['wide'] and g['far']['km'] > 0, 'only wide-body jets, with their coverage')
+    check(of('type=A319')[1]['aircraft'] == 1 and of('dest=OMDB')[1]['flights'] == one("SELECT COUNT(*) FROM flights WHERE dest = 'OMDB'")[0], 'only a type, only a destination')
+    a, b = (time.strftime('%Y-%m-%d', time.localtime(time.time() - n * 86400)) for n in (4, 2))
+    lo, hi = time.mktime(time.strptime(a, '%Y-%m-%d')), time.mktime(time.strptime(b, '%Y-%m-%d')) + 86400
+    html, g = of('from=%s&to=%s' % (a, b))
+    want = one('SELECT COUNT(*), (SELECT SUM(n) FROM hourly WHERE hour >= %d AND hour < %d) FROM flights WHERE first >= %d AND first < %d' % (lo, hi, lo, hi))
+    check((g['flights'], g['messages']) == want == sums(g)[:2] and len(g['time']) == 3 and 0 < g['listening'] <= hi - lo and g['channels'], 'only these days %s' % [want])
+    check(of('from=%s&to=%s' % (b, a))[1]['flights'] == g['flights'], 'the days the other way round')
+    page = site.get('/statistics/all?op=Ryanair&ac=heli')[1]
+    check('id="charts"' not in page and 'Nothing found.' in page and 'href="/statistics/all"' in page, 'nothing found, and the way back')
+    html = site.get('/statistics/aircraft?ac=narrow&op=Ryanair&q=EI')[1]
+    check(html.count('class="ac-row"') == 1 and 'href="/statistics/csv?op=Ryanair&amp;ac=narrow&amp;q=EI"' in html and 'href="/statistics/all?op=Ryanair&amp;ac=narrow"' in html, 'the list of aircraft with the same filters')
+    rows = list(csv.DictReader(io.StringIO(site.get('/statistics/csv?dest=OMDB')[1].lstrip('\ufeff'))))
+    check([r['reg'] for r in rows] == ['A6-EPA'], 'and its file')
+    for p in ('/statistics/all?op[]=a&from[]=1', '/statistics/all?from=2026-02-31&to=x', '/statistics/all?ac=;DROP&type=%27', '/statistics/all?dest=%27%22%25', '/statistics/all?from=0001-01-01&to=9999-12-31', '/statistics/all?from=2099-01-01'):
+        r = site.get(p)
+        check(r[0] == 200 and not BAD.search(r[1]), 'odd input ' + p)
+    for i in range(45):
+        site.get('/statistics/all?op=none%d' % i)
+    check(one('SELECT COUNT(*) FROM summary')[0] <= 42, 'made-up filters do not fill the database')
     con.execute("DELETE FROM flights WHERE reg IN ('N-ONLY', 'RA73211')")
+    con.execute('DELETE FROM summary')
     con.commit()
     con.close()
     # a day that has such a flight: early in the morning yesterday may have none

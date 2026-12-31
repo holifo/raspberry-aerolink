@@ -168,6 +168,17 @@ html[dir="rtl"] .hbars .track span { border-radius: 4px 0 0 4px; }
 .lvl-plot u { position: absolute; left: 0; right: 0; border-top: 1px solid var(--pl-line); text-decoration: none; font-size: .7rem; color: var(--pl-faint); }
 .lvl-plot u span { position: absolute; right: 100%; top: -8px; padding-right: 6px; white-space: nowrap; }
 
+/* since the start: the filters */
+.hist-filters { margin-bottom: 14px; }
+.hist-filters .day { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .85rem; color: var(--pl-dim); }
+.hist-filters .day input { width: auto; }
+@media (max-width: 575.98px) {
+  .hist-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .hist-filters .day { flex-direction: column; align-items: stretch; gap: 2px; }
+  #filters.hist-filters select, .hist-filters .day input { width: 100%; max-width: none; min-width: 0; }
+  .hist-filters input[type=search] { grid-column: 1 / -1; width: 100% !important; }
+}
+
 /* since the start: the graphs (charts.js) and the presentation */
 .chart { min-width: 0; }
 .chart svg { display: block; max-width: 100%; }

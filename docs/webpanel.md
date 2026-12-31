@@ -77,6 +77,10 @@ The button at the top of Statistics opens everything the station has heard since
 the records. Flights, messages and different aircraft are drawn per day at first, then per week, month and year as the
 station gets older. **The busiest hours of the week** are averages, with the hours of silence counted in.
 
+- **The filters** under the title choose days, an operator, a kind or type of aircraft, and a destination. All the numbers and
+  graphs follow them, and so do the slides, the pictures and the list of aircraft. A graph with only one bar left isn't
+  shown. The station counts messages by the hour for all aircraft together, so with a filter other than the days a flight's messages
+  count at the hour it was first heard, and there are no channels. The coverage of a filter is made from its newest 200,000 positions.
 - **Present** shows a title slide and then each graph on the whole screen. Use the arrow keys, the space bar, a click or a
   swipe; Esc ends it.
 - The arrow above a graph saves it as a 1920 x 1080 picture, in the light or dark colours you see. The table
