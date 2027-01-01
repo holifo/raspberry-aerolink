@@ -36,6 +36,10 @@
 </p>
 
 <p align="center">
+  If you like this project, please give it a ⭐ on <a href="https://github.com/holifo/raspberry-aerolink">GitHub</a>. It helps other people find it.
+</p>
+
+<p align="center">
   <a href="docs/assets/screenshots/flights.jpg"><img src="docs/assets/screenshots/flights.jpg" alt="The Flights page of the web panel" width="720"></a><br>
   <sub>The Flights page: who was heard, with a silhouette of each aircraft.</sub>
 </p>
