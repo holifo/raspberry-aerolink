@@ -8,13 +8,13 @@
 <h1 align="center">Raspberry-AeroLink</h1>
 
 <p align="center">
-  If you like this project, please give it a ⭐ on <a href="https://github.com/holifo/raspberry-aerolink">GitHub</a>. It helps other people find it.
-</p>
-
-<p align="center">
   <b>Turn a Raspberry Pi and an RTL-SDR into a receiver for aircraft data messages.</b><br>
   VDL Mode 2 near 137 MHz, and classic ACARS near 131 MHz with a second RTL-SDR.<br>
   Free and open source. Raspberry Pi OS Bookworm or Trixie, 64-bit.
+</p>
+
+<p align="center">
+  ⭐ <b>Do you like Raspberry-AeroLink?</b> <a href="https://github.com/holifo/raspberry-aerolink">Give it a star</a>: it costs nothing and helps other people find it.
 </p>
 
 <p align="center">
