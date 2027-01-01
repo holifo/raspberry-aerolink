@@ -4,7 +4,7 @@
 {% import _self as t %}
 {% block body %}
 <div class="page-head">
-  <h1 class="page-title">{{ lang['nav_flights'] }}<small>{% if f.q %}“{{ f.q }}”{{ f.day ? ' · ' }}{% endif %}{{ f.day ? f.day|date('d/m/Y') : (f.q ? '' : lang['f_recent']) }}</small></h1>
+  <h1 class="page-title">{{ lang['nav_flights'] }} <small>{% if f.q %}“{{ f.q }}”{{ f.day ? ' · ' }}{% endif %}{{ f.day ? f.day|date('d/m/Y') : (f.q ? '' : lang['f_recent']) }}</small></h1>
   <form class="tools" method="get" action="/flights" role="search" id="filters">
     <input class="form-control form-control-sm" type="search" name="q" value="{{ f.q }}" maxlength="80" placeholder="{{ lang['f_search'] }}" aria-label="{{ lang['f_search'] }}">
     <input class="form-control form-control-sm" type="date" name="day" value="{{ f.day }}" max="{{ now|date('Y-m-d') }}" aria-label="{{ lang['f_day'] }}">
@@ -41,8 +41,8 @@
     <td class="fl-no"><a href="/flights/show?id={{ x.id }}">{{ x.flight ?: x.reg ?: x.hex }}</a>{% if x.new %} <span class="is-first" title="{{ lang['f_new'] }}">{{ lang['f_new_b'] }}</span>{% endif %}</td>
     <td class="num">{{ x.reg }}</td>
     <td class="hide-s" title="{{ x.model }}">{{ x.type }}</td>
-    <td class="op">{{ x.operator }}</td>
-    <td class="op hide-m" title="{{ city(x.dest) ? x.dest }}">{{ city(x.dest) }}</td>
+    <td dir="auto" class="op">{{ x.operator }}</td>
+    <td dir="auto" class="op hide-m" title="{{ city(x.dest) ? x.dest }}">{{ city(x.dest) }}</td>
     <td class="num">{{ ui.ago(x.last, now, lang) }}</td>
     <td class="num end hide-s">{{ x.messages }}</td>
     <td class="hide-s">{{ ui.level(x.best_level) }}</td>

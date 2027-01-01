@@ -515,6 +515,9 @@ return array(
   "st_until" => '至 {t}',
   "sw_off" => '关',
   "sw_on" => '开',
-  "theme_toggle" => '浅色 / 深色模式',
+  "theme" => '主题',
+  "theme_auto" => '跟随设备',
+  "theme_dark" => '深色',
+  "theme_light" => '浅色',
   "upd_footer" => 'v{v} 可用',
 );

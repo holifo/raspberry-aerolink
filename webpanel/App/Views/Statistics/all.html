@@ -2,7 +2,7 @@
 {% macro who(f, lang) %}<a href="/flights/show?id={{ f.id }}">{{ f.name }}</a> <span class="dim">{{ f.last|date('d/m/Y') }}</span>{% endmacro %}
 {% block body %}
 <div class="page-head">
-  <h1 class="page-title">{{ lang['h_title'] }}<small>{{ f.to ? all.first|date('d/m/Y') ~ ' – ' ~ all.to|date('d/m/Y') : lang['h_sub']|replace({'{d}': all.first|date('d/m/Y')}) }}</small></h1>
+  <h1 class="page-title">{{ lang['h_title'] }} <small>{{ f.to ? all.first|date('d/m/Y') ~ ' – ' ~ all.to|date('d/m/Y') : lang['h_sub']|replace({'{d}': all.first|date('d/m/Y')}) }}</small></h1>
   <div class="head-links">{% if all.flights %}<button type="button" class="chip is-on" id="present" hidden><i class="fas fa-play" aria-hidden="true"></i> {{ lang['h_present'] }}</button>{% endif %}
     <a class="chip" href="{{ list }}">{{ lang['h_list'] }}</a>
     <a class="back-link" href="/statistics">{{ lang['nav_statistics'] }}</a></div>

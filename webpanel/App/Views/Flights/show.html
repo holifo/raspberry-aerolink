@@ -4,7 +4,7 @@
 {% block stylesheets %}{% if positions %}<link rel="stylesheet" href="{{ asset('/assets/lib/leaflet/dist/leaflet.css') }}">{% endif %}{% endblock %}
 {% block body %}
 <div class="page-head">
-  <h1 class="page-title">{{ f.flight ?: f.reg ?: f.hex }}<small>{{ f.operator }}</small></h1>
+  <h1 class="page-title">{{ f.flight ?: f.reg ?: f.hex }} <small>{{ f.operator }}</small></h1>
   <div class="head-links">{% if flightaware %}<a class="chip away" href="{{ flightaware }}" target="_blank" rel="noopener noreferrer">FlightAware <i class="fas fa-external-link-alt" aria-hidden="true"></i></a>{% endif %}
   <a class="back-link" href="/flights">{{ lang['back_flights'] }}</a></div>
 </div>

@@ -515,6 +515,9 @@ return array(
   "st_until" => 'حتى {t}',
   "sw_off" => 'متوقف',
   "sw_on" => 'مفعّل',
-  "theme_toggle" => 'الوضع الفاتح / الداكن',
+  "theme" => 'المظهر',
+  "theme_auto" => 'مثل الجهاز',
+  "theme_dark" => 'داكن',
+  "theme_light" => 'فاتح',
   "upd_footer" => 'الإصدار {v} متاح',
 );

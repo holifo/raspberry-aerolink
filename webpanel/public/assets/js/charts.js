@@ -289,5 +289,5 @@
   all();
   var width = home.clientWidth, wait;
   window.addEventListener('resize', function () { clearTimeout(wait); wait = setTimeout(function () { if (home.clientWidth !== width) { width = home.clientWidth; all(); } }, 120); });
-  new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] });
 })();

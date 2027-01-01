@@ -515,6 +515,9 @@ return array(
   "st_until" => '{t} तक',
   "sw_off" => 'बंद',
   "sw_on" => 'चालू',
-  "theme_toggle" => 'हल्का / गहरा मोड',
+  "theme" => 'थीम',
+  "theme_auto" => 'डिवाइस जैसा',
+  "theme_dark" => 'गहरा',
+  "theme_light" => 'हल्का',
   "upd_footer" => 'v{v} उपलब्ध',
 );

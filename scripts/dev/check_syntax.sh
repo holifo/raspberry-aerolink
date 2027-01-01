@@ -22,6 +22,7 @@ python3 -m unittest discover -s tests -t . 2>&1 | tail -30
 [ "${PIPESTATUS[0]}" -eq 0 ] || fail "tests"
 python3 scripts/dev/test_machine.py || fail "scripts/dev/test_machine.py"
 php scripts/dev/test_silhouette.php || fail "scripts/dev/test_silhouette.php"
+python3 scripts/dev/test_lang.py || fail "texts missing from a language"
 scripts/dev/test_station_update.sh || fail "station-update"
 scripts/dev/test_sudo_password.sh || fail "scripts/dev/test_sudo_password.sh"
 scripts/dev/lint_js.sh || fail "undefined names in scripts"

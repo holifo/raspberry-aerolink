@@ -10,6 +10,7 @@ import collections
 import csv
 import re
 import sys
+import unicodedata
 import urllib.request
 from pathlib import Path
 
@@ -33,6 +34,18 @@ KEEP = {'LH': 'Lufthansa', 'U5': 'SkyUp MT', 'CS': 'Chair Airlines', 'CB': 'Air 
 # airhex.com, CMA CGM's Wikipedia page; not in the list yet
 EXTRA = [('4S', 'EG', 'Red Sea Airlines'), ('FL', 'RO', 'Fly Lili'), ('H3', 'RO', 'HelloJets'), ('HN', 'LT', 'Heston Airlines'), ('2S', 'TR', 'Southwind Airlines'),
          ('KK', 'DE', 'Leav Aviation'), ('4M', 'TR', 'Mavi Gök Airlines'), ('2C', 'FR', 'CMA CGM Air Cargo')]
+
+
+def plain(s):
+    """Without accents and capitals, one letter for one: İstanbul and Istanbul are the same place."""
+    return ''.join(unicodedata.normalize('NFKD', c)[0] for c in s.replace('ı', 'i')).lower()
+
+
+def with_city(city, name):
+    """The airport's name with its city in front, never said twice; the city as its own column spells it."""
+    if plain(name).startswith(plain(city)):
+        return city + name[len(city):]
+    return name if plain(city) in plain(name) else city + ' ' + name
 
 
 def table(folder, name, delimiter=','):
@@ -95,7 +108,7 @@ def cities(airports):
         if code in hand or not (city or name):
             continue
         if city and (not busy or many[city, land] > 1) and name:
-            out[code] = name if city.lower() in name.lower() else city + ' ' + name
+            out[code] = with_city(city, name)
         else:
             out[code] = city or name
     return out

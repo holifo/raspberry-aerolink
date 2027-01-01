@@ -69,7 +69,7 @@ class Leftovers(unittest.TestCase):
         r = subprocess.run(['git', 'grep', '-niE', 'satdump|sw1|meteor_m2|lrit|hrit|band_scan', '--', ':!docs', ':!CHANGELOG.md',
                             ':!CLAUDE.md', ':!tests/test_settings.py'], cwd=ROOT, capture_output=True, text=True).stdout
         # waits for a sibling's recording; the same files in all three projects
-        allowed = ('install_and_upgrade.sh', 'scripts/dev/lint_js.sh', 'scripts/dev/test_station_update.sh')
+        allowed = ('install_and_upgrade.sh', 'scripts/dev/lint_js.sh', 'scripts/dev/test_station_update.sh', 'webpanel/public/assets/js/themes.js')
         self.assertEqual([x for x in r.splitlines() if not x.startswith(allowed)], [])
 
 

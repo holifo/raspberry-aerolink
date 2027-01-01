@@ -5,10 +5,17 @@
   var box = document.getElementById('spectra'), RING = 120, plots = {}, busy = false;
   var STOPS = [[11, 18, 32], [22, 50, 104], [38, 110, 190], [91, 156, 245], [190, 226, 255], [255, 255, 255]];
   var PAL = new Uint8Array(256 * 3);
-  for (var v = 0; v < 256; v++) {
-    var p = v / 255 * (STOPS.length - 1), n = Math.min(STOPS.length - 2, Math.floor(p));
-    for (var c = 0; c < 3; c++) { PAL[v * 3 + c] = STOPS[n][c] + (STOPS[n + 1][c] - STOPS[n][c]) * (p - n); }
+  // the quiet parts have the box's own colour, which a theme may change (themes.css: --t-ins)
+  function palette() {
+    var h = /^#(..)(..)(..)$/.exec(getComputedStyle(document.documentElement).getPropertyValue('--spec').trim());
+    STOPS[0] = h ? [1, 2, 3].map(function (i) { return parseInt(h[i], 16); }) : [11, 18, 32];
+    for (var v = 0; v < 256; v++) {
+      var p = v / 255 * (STOPS.length - 1), n = Math.min(STOPS.length - 2, Math.floor(p));
+      for (var c = 0; c < 3; c++) { PAL[v * 3 + c] = STOPS[n][c] + (STOPS[n + 1][c] - STOPS[n][c]) * (p - n); }
+    }
   }
+  palette();
+  document.addEventListener('themechange', function () { palette(); Object.keys(plots).forEach(function (k) { paint(plots[k]); }); });
   function el(name, cls, text) {
     var e = document.createElement(name);
     e.className = cls;

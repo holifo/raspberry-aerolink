@@ -515,6 +515,9 @@ return array(
   "st_until" => 'έως {t}',
   "sw_off" => 'Ανενεργό',
   "sw_on" => 'Ενεργό',
-  "theme_toggle" => 'Φωτεινή / σκοτεινή εμφάνιση',
+  "theme" => 'Θέμα',
+  "theme_auto" => 'Όπως η συσκευή',
+  "theme_dark" => 'Σκούρο',
+  "theme_light" => 'Φωτεινό',
   "upd_footer" => 'διαθέσιμη v{v}',
 );

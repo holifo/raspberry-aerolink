@@ -35,13 +35,16 @@ header #lang-btn { display: flex; align-items: center; gap: 0.4rem; font-size: 0
   box-shadow: 0 0 0 1px rgba(127,127,127,0.35); }
 .lang-menu .dropdown-menu { min-width: 10rem; font-size: 0.9rem; }
 .lang-menu .dropdown-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.9rem; }
-.lang-menu .dropdown-item.active, .lang-menu .dropdown-item:active { background: #2f80ed; color: #fff; }
+.lang-menu .dropdown-item.active, .lang-menu .dropdown-item:active { background: var(--btn); color: var(--on-btn); }
 
 /* right-to-left languages (Arabic): mirror the spacing; maps, logs and numbers stay left to right */
+html[dir="rtl"] header ul.navbar-nav { padding-right: 0; margin-right: 0 !important; margin-left: auto !important; }
 html[dir="rtl"] header ul.navbar-nav li a { margin-right: 0; margin-left: 1.25rem; }
 html[dir="rtl"] header .clocks { margin-right: 0; margin-left: 0.9rem; align-items: flex-start; }
-html[dir="rtl"] header #theme-toggle { margin-right: 0 !important; margin-left: 1rem !important; }
+html[dir="rtl"] header #theme-menu { margin-right: 0 !important; margin-left: 1rem !important; }
 html[dir="rtl"] #map, html[dir="rtl"] .clock-time { direction: ltr; }
+
+#theme-toggle { line-height: 1; padding: .3rem .5rem; }
 
 /* menu icons: beside the label on wide screens, alone on phones (the label is the link's title
    and aria-label) */
@@ -73,12 +76,12 @@ header ul.navbar-nav li a { white-space: nowrap; }
   header #lang-btn .lang-name { display: none; }
   html[dir="rtl"] header ul.navbar-nav li a { margin-left: 0.6rem; }
   html[dir="rtl"] header .clocks { margin-left: 0.5rem; }
-  html[dir="rtl"] header #theme-toggle { margin-left: 0 !important; }
+  html[dir="rtl"] header #theme-menu { margin-left: 0 !important; }
   header .nav-long { display: none; }
   header .nav-ic { margin-inline-end: 0; font-size: 1.2rem; }
   header ul.navbar-nav li a { padding-left: 0.3rem; padding-right: 0.3rem; margin-right: 0.8rem; }
   html[dir="rtl"] header ul.navbar-nav li a { margin-left: 0.8rem; }
-  header #theme-toggle { margin-right: 0 !important; }
+  header #theme-menu { margin-right: 0 !important; }
 }
 /* narrow phones: the clocks drop their labels (UTC on top, local below) and their seconds
    (.clock-sec hidden, so hh:mm always shows whole), and the links sit closer, so the menu fits */

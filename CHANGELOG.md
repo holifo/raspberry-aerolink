@@ -2,6 +2,25 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.11.0 (2027-01-01)
+
+### Added
+- **Five colour themes**, in the palette menu at the top right: Solarized Light, Nord, Dracula, Gruvbox, and Neon for OLED
+  screens (true black with cyan, magenta and green light). "As the device", Light and Dark are there as before. Each browser
+  keeps its own choice, and the graphs, the map and the saved pictures follow it. Raspberry-SatWX and Raspberry-Downlink
+  have the same themes.
+
+### Fixed
+- On a tablet the lists of flights and of aircraft were wider than the screen; on a small phone the flights, the
+  receiver's state on Live and the install command in the settings ran off the edge. In the longer languages so did the
+  Admin menu and the table of wrong sign-ins.
+- The "Sign in" button on Live and on a flight's page could not be read in dark mode: its text had the button's own colour.
+- Small grey texts are darker, so that every text stands out enough from what is behind it, in every theme.
+- On a phone the settings show all six sections; three were hidden beyond the edge.
+- In Arabic the menu's last icon was cut, airline names lost their beginning, and some titles were joined to the text beside them.
+- While the station was paused, the spectrum turned pale grey in the light look.
+- Ten airports had their city twice, such as "Istanbul İstanbul Atatürk".
+
 ## Raspberry-AeroLink v1.10.0 (2027-01-01)
 
 ### Added

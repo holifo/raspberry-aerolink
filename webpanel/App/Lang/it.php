@@ -515,6 +515,9 @@ return array(
   "st_until" => 'fino alle {t}',
   "sw_off" => 'Spento',
   "sw_on" => 'Attivo',
-  "theme_toggle" => 'Modalità chiara / scura',
+  "theme" => 'Tema',
+  "theme_auto" => 'Come il dispositivo',
+  "theme_dark" => 'Scuro',
+  "theme_light" => 'Chiaro',
   "upd_footer" => 'v{v} disponibile',
 );

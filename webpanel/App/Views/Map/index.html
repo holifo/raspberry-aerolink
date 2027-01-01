@@ -2,7 +2,7 @@
 {% block stylesheets %}<link rel="stylesheet" href="{{ asset('/assets/lib/leaflet/dist/leaflet.css') }}">{% endblock %}
 {% block body %}
 <div class="page-head">
-  <h1 class="page-title">{{ lang['nav_map'] }}<small id="map-n"></small></h1>
+  <h1 class="page-title">{{ lang['nav_map'] }} <small id="map-n"></small></h1>
   <div class="chips" id="hours" role="group">
     {% for h in hours %}<button type="button" class="chip{{ h == 6 ? ' is-on' }}" data-h="{{ h }}" aria-pressed="{{ h == 6 ? 'true' : 'false' }}">{{ h == 168 ? lang['days_n']|replace({'{n}': 7}) : lang['hours_n']|replace({'{n}': h}) }}</button>{% endfor %}
   </div>

@@ -2,7 +2,12 @@
 
 The install prints its address. The pill at the top of every page says what the station is doing:
 **Listening**, **Paused** (why, and until when), **Fault** or **Not running**. The menu at the top right
-changes the language, and the moon switches between light and dark.
+changes the language, and the palette beside it the colours.
+
+**Themes:** As the device (light or dark, as your phone or computer is set), Light, Dark, and five more: Solarized Light,
+Nord, Dracula, Gruvbox and Neon. Neon is made for OLED screens: its black is true black, so those pixels are off. The
+choice is kept in that browser only, so every visitor has their own. The graphs, the presentation and the saved pictures
+take the theme's colours; the spectrum stays blue.
 
 | Page | Who sees it |
 |---|---|
@@ -84,7 +89,7 @@ station gets older. **The busiest hours of the week** are averages, with the hou
   count at the hour it was first heard, and there are no channels. The coverage of a filter is made from its newest 200,000 positions.
 - **Present** shows a title slide and then each graph on the whole screen. Use the arrow keys, the space bar, a click or a
   swipe; Esc ends it.
-- The arrow above a graph saves it as a 1920 x 1080 picture, in the light or dark colours you see. The table
+- The arrow above a graph saves it as a 1920 x 1080 picture, in the colours you see. The table
   beside it shows the numbers.
 - **Every aircraft heard** lists them all, 300 at a time, with a search and five orders. The CSV file has every one.
 

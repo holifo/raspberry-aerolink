@@ -4,9 +4,45 @@ const { chromium } = require(process.env.XDG_CACHE_HOME ? process.env.XDG_CACHE_
   : require('os').homedir() + '/.cache/al1-webtest/node_modules/playwright-core');
 const pages = { flights: '/flights', filtered: '/flights?ac=narrow&sort=operator&dir=asc', flight: '/flights/show?id=3', messages: '/messages', live: '/live', map: '/map', statistics: '/statistics', all: '/statistics/all', aircraft: '/statistics/aircraft', about: '/about',
   settings: '/admin/settings', security: '/admin/security', analytics: '/admin/analytics', log: '/admin/log' };
+// what a person would see as broken: a page wider than the screen, text that runs off its edge, a button's text in its own colour
+function faults() {
+  const out = [], W = innerWidth;
+  const rgb = v => { const n = v.match(/[\d.]+/g).map(Number); if (v.startsWith('color(srgb')) { [0, 1, 2].forEach(i => { n[i] *= 255; }); } return n.length < 4 ? [...n, 1] : n; };
+  const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const light = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const ratio = (a, b) => { const x = light(a), y = light(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  // what is behind it, or null where it is faded on purpose or lies on a picture
+  const behind = e => {
+    const all = [];
+    for (let q = e; q; q = q.parentElement) { const s = getComputedStyle(q); if (+s.opacity < 1 || s.backgroundImage !== 'none' || q.matches('.sr-only, #map, .spec-wrap, .sl-console, [disabled]')) { return null; } all.push(rgb(s.backgroundColor)); if (all[all.length - 1][3] === 1) { break; } }
+    return all.reverse().reduce((b, a) => over(a, b), [255, 255, 255, 1]);
+  };
+  if (document.documentElement.scrollWidth > W + 1) { out.push(document.documentElement.scrollWidth - W + ' px too wide'); }
+  const nav = document.querySelector('header .navbar-nav');
+  if (nav && nav.scrollWidth > nav.clientWidth + 1) { out.push('the menu is cut'); }
+  for (const e of document.querySelectorAll('body *')) {
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    if (!r.width || !r.height || s.visibility === 'hidden' || ![...e.childNodes].some(x => x.nodeType === 3 && x.data.trim())) { continue; }
+    const b = e.namespaceURI.endsWith('svg') ? null : behind(e);
+    if (b) { const c = ratio(over(rgb(s.color), b), b); if (c < 4.5) { out.push('hard to read, ' + c.toFixed(1) + ' ' + s.color + ' on ' + b.slice(0, 3).map(Math.round) + ': ' + e.tagName + '.' + e.className + ' ' + e.textContent.trim().slice(0, 20)); } }
+    let q = e, shut = false;
+    while ((q = q.parentElement)) { if (getComputedStyle(q).overflowX !== 'visible') { shut = true; break; } }
+    if (!shut && (r.right > W + 1 || r.left < -1)) { out.push('off the edge: ' + e.textContent.trim().slice(0, 30)); }
+  }
+  return [...new Set(out)].slice(0, 12);
+}
+// what the sample data doesn't have: long names, a pause with its reason, a setting that waits for the install
+function lengthen() {
+  document.querySelectorAll('.fl-table .op').forEach((x, i) => { x.textContent = ['Middle East Airlines', 'Royal Jordanian Airlines', 'Southwind Airlines'][i % 3]; });
+  document.querySelectorAll('.fl-table .fl-no a').forEach(x => { x.textContent = x.textContent.length > 5 ? 'TC-LGHX' : 'MEA0242'; });
+  document.querySelectorAll('#receivers .st-pill span:last-child').forEach(x => { x.textContent = 'VDL2: ' + tr('st_paused') + ' · ' + tr('st_meteor') + ' · ' + tr('st_until').replace('{t}', '19:49'); });
+  const at = document.querySelector('.set-intro + .set-tools');
+  if (at) { at.insertAdjacentHTML('beforebegin', '<div class="alert alert-info set-pending-note">' + tr('set_pending_cmd', '') + ' <code class="set-cmd">cd ~/raspberry-aerolink &amp;&amp; ./install_and_upgrade.sh</code></div>'); }
+}
 (async () => {
   const b = await chromium.launch({ executablePath: chrome });
   let bad = 0;
+  const look = async (p, what) => { for (const f of await p.evaluate(faults)) { bad++; console.log('  FAIL  ' + what + ': ' + f); } };
   for (const scheme of ['light', 'dark']) for (const width of [1000, 390]) {
     const c = await b.newContext({ colorScheme: scheme, viewport: { width, height: 800 } });
     await c.addCookies([{ name: cookie.split('=')[0], value: cookie.slice(cookie.indexOf('=') + 1), url: 'http://127.0.0.1:' + port }]);
@@ -15,8 +51,7 @@ const pages = { flights: '/flights', filtered: '/flights?ac=narrow&sort=operator
       p.on('pageerror', e => { bad++; console.log('  FAIL  script error on ' + path + ': ' + e.message); });
       await p.goto('http://127.0.0.1:' + port + path, { waitUntil: 'load' });
       await p.waitForTimeout(name === 'map' || name === 'flight' || name === 'live' || name === 'analytics' || name === 'log' ? 900 : 150);
-      const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      if (over > 1) { bad++; console.log('  FAIL  ' + path + ' is ' + over + ' px too wide at ' + width); }
+      await look(p, `${path} at ${width}, ${scheme}`);
       await p.screenshot({ path: `${out}/${name}_${width}_${scheme}.png`, fullPage: true });
       await p.close();
     }
@@ -74,6 +109,61 @@ const pages = { flights: '/flights', filtered: '/flights?ac=narrow&sort=operator
     await m.goto('http://127.0.0.1:' + port + '/about');
     const over = await m.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 1) { bad++; console.log('  FAIL  the Greek menu is ' + over + ' px too wide at ' + width); }
+  }
+  // every language on a small phone and a tablet, with the longest things that come
+  await Promise.all(['en', 'gr', 'de', 'fr', 'it', 'es', 'cn', 'hi', 'ar'].map(async lang => {
+    const x = await b.newContext();
+    await x.addCookies([{ name: 'al1-lang', value: lang }, { name: cookie.split('=')[0], value: cookie.slice(cookie.indexOf('=') + 1) }].map(k => ({ ...k, url: 'http://127.0.0.1:' + port })));
+    const t = await x.newPage();
+    for (const path of ['/flights', '/flights/show?id=3', '/live', '/map', '/statistics', '/statistics/all', '/statistics/aircraft', '/messages', '/about', '/admin/settings', '/admin/security', '/admin/log', '/admin/analytics']) {
+      await t.goto('http://127.0.0.1:' + port + path, { waitUntil: 'load' });
+      if (path === '/live') { await t.waitForSelector('#receivers .st-pill'); }
+      await t.evaluate(lengthen);
+      for (const width of [360, 768]) { await t.setViewportSize({ width, height: 800 }); await look(t, `${path} at ${width} in ${lang}`); }
+      if (['/flights', '/live', '/admin/settings'].includes(path) && ['ar', 'gr'].includes(lang)) { await t.screenshot({ path: `${out}/tablet_${lang}_${path.replace(/\W/g, '')}.png` }); await t.setViewportSize({ width: 360, height: 800 }); await t.screenshot({ path: `${out}/small_${lang}_${path.replace(/\W/g, '')}.png` }); }
+    }
+    await x.close();
+  }));
+  // the five themes: every page, on a computer, a tablet and two phones, signed in and out
+  const site = 'http://127.0.0.1:' + port, seen = new Set();
+  await Promise.all(['solarized', 'nord', 'dracula', 'gruvbox', 'neon'].map(async id => {
+    for (const mine of [true, false]) {
+      const x = await b.newContext({ viewport: { width: 1000, height: 800 } }), t = await x.newPage();
+      if (mine) { await x.addCookies([{ name: cookie.split('=')[0], value: cookie.slice(cookie.indexOf('=') + 1), url: site }]); }
+      t.on('pageerror', e => { bad++; console.log('  FAIL  script error in ' + id + ': ' + e.message); });
+      // chosen once in the menu, it stays on every page
+      await t.goto(site + '/about', { waitUntil: 'load' });
+      await t.click('#theme-toggle');
+      await t.click(`[data-set-theme="${id}"]`);
+      for (const [name, path] of mine ? Object.entries(pages) : [['v-live', '/live'], ['v-flight', '/flights/show?id=3'], ['v-login', '/admin/login'], ['v-messages', '/messages']]) {
+        await t.goto(site + path, { waitUntil: 'load' });
+        await t.waitForTimeout(/map|flight|live|analytics|log/.test(name) ? 700 : 100);
+        if (await t.evaluate(() => document.documentElement.dataset.palette) !== id) { bad++; console.log(`  FAIL  ${id} is not kept on ${path}`); }
+        seen.add(await t.evaluate(() => getComputedStyle(document.body).backgroundColor));
+        await t.screenshot({ path: `${out}/${id}_${name}_1000.png`, fullPage: true });
+        await t.evaluate(lengthen);
+        for (const width of [1000, 768, 390, 360]) { await t.setViewportSize({ width, height: 800 }); await look(t, `${path} in ${id} at ${width}`); if (width === 390) { await t.screenshot({ path: `${out}/${id}_${name}_390.png`, fullPage: true }); } }
+        await t.setViewportSize({ width: 1000, height: 800 });
+      }
+      if (mine) {                        // open graphs and the menu itself follow a change at once; back to the device's choice
+        await t.goto(site + '/statistics/all', { waitUntil: 'load' });
+        const bars = () => t.$eval('#chart-flights svg', g => g.outerHTML), was = await bars();
+        await t.click('#theme-toggle');
+        await look(t, 'the theme menu in ' + id);
+        await t.screenshot({ path: `${out}/${id}_menu.png` });
+        await t.click('[data-set-theme="auto"]');
+        await t.waitForTimeout(100);
+        if (await bars() === was || await t.evaluate(() => document.documentElement.dataset.palette || localStorage.getItem('al1-theme'))) { bad++; console.log('  FAIL  back from ' + id); }
+      }
+      await x.close();
+    }
+  }));
+  if (seen.size !== 5 || !seen.has('rgb(0, 0, 0)')) { bad++; console.log('  FAIL  the themes look alike, or none is true black: ' + [...seen]); }
+  // what only a visitor sees
+  for (const colorScheme of ['light', 'dark']) {
+    const v = await b.newContext({ colorScheme, viewport: { width: 360, height: 800 } }), t = await v.newPage();
+    for (const path of ['/live', '/flights/show?id=3', '/messages', '/admin/login']) { await t.goto('http://127.0.0.1:' + port + path, { waitUntil: 'load' }); await look(t, `${path} signed out, ${colorScheme}`); await t.screenshot({ path: `${out}/visitor_${path.replace(/\W/g, '')}_${colorScheme}.png` }); }
+    await v.close();
   }
   // the notifications: the first look says nothing, then a new aircraft, a stop and the return, each once
   const n = await b.newContext({ permissions: ['notifications'] });

@@ -515,6 +515,9 @@ return array(
   "st_until" => 'jusqu\'à {t}',
   "sw_off" => 'Désactivé',
   "sw_on" => 'Activé',
-  "theme_toggle" => 'Mode clair / sombre',
+  "theme" => 'Thème',
+  "theme_auto" => 'Comme l’appareil',
+  "theme_dark" => 'Sombre',
+  "theme_light" => 'Clair',
   "upd_footer" => 'v{v} disponible',
 );

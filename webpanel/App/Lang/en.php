@@ -515,6 +515,9 @@ return array(
   "st_until" => 'until {t}',
   "sw_off" => 'Off',
   "sw_on" => 'On',
-  "theme_toggle" => 'Light / dark mode',
+  "theme" => 'Theme',
+  "theme_auto" => 'As the device',
+  "theme_dark" => 'Dark',
+  "theme_light" => 'Light',
   "upd_footer" => 'v{v} available',
 );

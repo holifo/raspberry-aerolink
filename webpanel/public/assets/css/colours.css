@@ -1,0 +1,76 @@
+/*
+  The site's colours, light and dark: everything in the pages takes them from here. themes.js sets
+  <html data-theme="light|dark"> before the page paints. The five themes are in themes.css, which is the same file in
+  Raspberry-SatWX and Raspberry-Downlink and is loaded last; the last part here gives its colours (--t-*) to what
+  only this site has. This file comes after Bootstrap, so that its rules win. Every text needs 4.5:1 on what is
+  behind it (scripts/dev/shots.js measures each page in each theme).
+*/
+
+:root {
+  color-scheme: light;
+  --bg: #fff; --ink: #212b36; --strong: #000; --nav: #343a40; --nav-line: transparent; --pop: #fff; --tip: #1d2733;
+  --pl-card: #fff; --pl-line: #e3e7ec; --pl-track: #e9edf1; --pl-hover: #f3f6f9; --pl-low: #b3bcc6; --pl-dim: #5b6673; --pl-faint: #667180;
+  --brand: #2563c9; --brand-soft: #e3ecfb; --bar: #2563c9; --link: #2563c9; --link-hover: #1b4d9f; --btn: #2563c9; --btn-hover: #1d55b3; --on-btn: #fff;
+  --ok: #1a7643; --rec: #e5484d; --bad: #c02f35; --warn: #8f5c0e; --amber: #b7791f; --ac: #41566f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .06);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1724; --ink: #dbe4ee; --strong: #fff; --nav: #0a111c; --nav-line: #1f2d40; --pop: #162030; --tip: #2a3a50;
+  --pl-card: #0e1826; --pl-line: #1f2d40; --pl-track: #1c2a3d; --pl-hover: #131f30; --pl-low: #4a5d74; --pl-dim: #8fa3b8; --pl-faint: #8193a8;
+  --brand: #5b9cf5; --brand-soft: rgba(91, 156, 245, .16); --bar: #5b9cf5; --link: #5b9cf5; --link-hover: #8dbaf8; --btn: #2b69cf; --btn-hover: #3577e0; --on-btn: #fff;
+  --ok: #4cd38a; --rec: #ff6b6b; --bad: #ff7b7b; --warn: #f2c14e; --amber: #f2c14e; --ac: #a9bbd1;
+  --shadow: none;
+}
+
+html { background-color: var(--bg); }
+body { background-color: var(--bg); color: var(--ink); }
+a:not(.btn) { color: var(--link); }
+a:not(.btn):hover { color: var(--link-hover); }
+hr { border-top-color: var(--pl-line); }
+.text-muted { color: var(--pl-dim) !important; }
+code { color: var(--link); }
+.navbar.bg-dark { background-color: var(--nav) !important; border-bottom: 1px solid var(--nav-line); }
+
+/* Bootstrap's pieces */
+.alert { --of: var(--brand); background-color: color-mix(in srgb, var(--of) 13%, var(--pl-card)); border-color: color-mix(in srgb, var(--of) 35%, var(--pl-card)); color: var(--ink); }
+.alert > .fas { color: var(--of); }
+.alert-success { --of: var(--ok); }
+.alert-danger { --of: var(--rec); }
+.alert-warning { --of: var(--warn); }
+.close { color: var(--ink); text-shadow: none; opacity: .8; }
+.form-control, .form-control:focus, .custom-select { background-color: var(--bg); color: var(--ink); }
+.form-control, .custom-select { border-color: var(--pl-low); }
+.form-control::placeholder { color: var(--pl-faint); }
+.btn-outline-secondary { color: var(--pl-dim); border-color: var(--pl-low); }
+.btn-outline-secondary:hover { color: var(--ink); background-color: var(--pl-hover); border-color: var(--pl-low); }
+.btn-outline-danger { color: var(--bad); border-color: var(--bad); }
+.btn-outline-danger:hover { color: var(--pl-card); background-color: var(--bad); border-color: var(--bad); }
+
+/* links that keep the text's colour */
+html .subnav a, html a.back-link, html .set-tabs a { color: var(--pl-dim); }
+html .subnav a.active, html .subnav a:hover, html .set-tabs a.active, html .set-tabs a:hover,
+html .fl-no a, html .fl-no a:hover, html a.chip, html a.chip:hover, html a.was, html a.was:hover { color: var(--ink); }
+
+/* the menus at the top */
+.lang-menu .dropdown-menu { background: var(--pop); border-color: var(--pl-line); }
+.lang-menu .dropdown-item { color: var(--ink); }
+.lang-menu .dropdown-divider { border-top-color: var(--pl-line); }
+.lang-menu .dropdown-item:hover { background: var(--pl-hover); color: var(--ink); }
+.lang-menu .dropdown-item.active { background: var(--btn); color: var(--on-btn); }
+
+/* the five themes, where this site has more than the shared file knows */
+html[data-palette] {
+  --bg: var(--t-bg); --ink: var(--t-text); --strong: var(--t-strong); --nav: var(--t-nav); --nav-line: var(--t-line); --pop: var(--t-card);
+  --tip: var(--t-ins); --bar: var(--t-brand); --ac: var(--t-dim); --amber: var(--t-warn); --spec: var(--t-ins);
+}
+html[data-theme="dark"][data-palette] #map { --bar: var(--t-brand); --map: var(--t-ins); --map-line: var(--t-ins-line); }
+html[data-palette] .fl-no a, html[data-palette] a.chip, html[data-palette] a.was, html[data-palette] .msg-head a,
+html[data-palette] .fl-no a:hover, html[data-palette] a.chip:hover, html[data-palette] a.was:hover { color: var(--t-text); }
+html[data-palette] .subnav a:not(.active):not(:hover), html[data-palette] a.back-link:not(:hover), html[data-palette] .ac-photo a { color: var(--t-dim); }
+html[data-palette] .sl-pill { background: var(--t-card); box-shadow: inset 0 0 0 1px currentColor; }
+html[data-palette] .set-tabs .st-n { color: var(--t-dim); }
+html[data-palette] .set-key { color: var(--t-faint); }
+html[data-palette="neon"] .panel:hover, html[data-palette="neon"] .kpi:hover { border-color: var(--t-brand); box-shadow: 0 0 14px rgba(0, 229, 255, .25); }
+html[data-palette="neon"] .chip.is-on { box-shadow: inset 0 0 0 1px var(--brand), 0 0 10px rgba(0, 229, 255, .45); }
+html[data-palette="neon"] .cols .col-bar, html[data-palette="neon"] .hbars .track span, html[data-palette="neon"] .sig-bar { box-shadow: 0 0 8px rgba(0, 229, 255, .55); }

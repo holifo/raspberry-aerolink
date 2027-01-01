@@ -3,8 +3,7 @@
 (function () {
   var el = document.getElementById('map');
   if (!el || !window.L) { return; }
-  var css = getComputedStyle(el);
-  var bar = css.getPropertyValue('--bar').trim(), red = css.getPropertyValue('--rec').trim();
+  var bar = 'var(--bar)', red = 'var(--rec)';      // so a new theme colours what is drawn already
   var home = [parseFloat(el.dataset.lat), parseFloat(el.dataset.lon)];
   var map = L.map(el, { worldCopyJump: true }).setView(home, 7);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 14, referrerPolicy: 'strict-origin-when-cross-origin',

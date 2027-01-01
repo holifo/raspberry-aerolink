@@ -515,6 +515,9 @@ return array(
   "st_until" => 'bis {t}',
   "sw_off" => 'Aus',
   "sw_on" => 'Ein',
-  "theme_toggle" => 'Heller / dunkler Modus',
+  "theme" => 'Design',
+  "theme_auto" => 'Wie das Gerät',
+  "theme_dark" => 'Dunkel',
+  "theme_light" => 'Hell',
   "upd_footer" => 'v{v} verfügbar',
 );

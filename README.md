@@ -52,7 +52,10 @@
   <tr>
     <td align="center" width="33%"><a href="docs/assets/screenshots/statistics.jpg"><img src="docs/assets/screenshots/statistics.jpg" width="300" alt="Statistics"></a><br><sub><b>Statistics</b>: everything since the first day, as graphs to present</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/settings.jpg"><img src="docs/assets/screenshots/settings.jpg" width="300" alt="Settings"></a><br><sub><b>Settings</b>: every setting in the browser, behind a sign-in</sub></td>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/phone.jpg"><img src="docs/assets/screenshots/phone.jpg" width="300" alt="On a phone"></a><br><sub><b>On a phone</b>: every page fits, light or dark</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/phone.jpg"><img src="docs/assets/screenshots/phone.jpg" width="300" alt="On a phone"></a><br><sub><b>On a phone</b>: every page fits</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="3"><a href="docs/assets/screenshots/themes.jpg"><img src="docs/assets/screenshots/themes.jpg" width="900" alt="The five themes"></a><br><sub><b>Themes</b>: Solarized Light, Nord, Dracula, Gruvbox and Neon for OLED screens, beside light and dark</sub></td>
   </tr>
 </table>
 <sub>Screenshots use sample flights and messages. Click one to enlarge.</sub>
@@ -102,6 +105,14 @@ the sky. Don't use it for navigation.
 ## What is new
 
 <details open>
+<summary><b>1.11: five colour themes</b></summary>
+
+- Solarized Light, Nord, Dracula, Gruvbox, and Neon on true black for OLED screens, in the palette menu at the top right.
+- Every page fits small phones and tablets in all nine languages, and small texts are easier to read.
+
+</details>
+
+<details>
 <summary><b>1.10: aircraft to look out for</b></summary>
 
 - A Discord message when a registration, type, airline or military aircraft of your choice is heard.
@@ -242,7 +253,7 @@ Raspberry-SatWX 1.9.0 and Raspberry-Downlink 1.13.0 or newer beside it. See
 - Steps aside for the satellite passes of Raspberry-SatWX and Raspberry-Downlink by itself.
 - Restarts a decoder that stops, and says on every page whether it is listening, paused or has a fault.
 
-**The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light or dark)
+**The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light, dark or one of [five themes](docs/webpanel.md))
 - **Flights:** number, registration, type, airline, destination, signal and a silhouette of the aircraft. Sort by any column, filter by day, kind of aircraft, operator or position, download as CSV. Aircraft heard for the first time are marked.
 - **A flight:** its details, a photo, a link to FlightAware, its track, signal, messages and the same aircraft's other flights.
 - **Live:** a moving spectrum and waterfall of the band, the signal on every channel, the newest messages as they arrive, and a check of the gain and the antenna.

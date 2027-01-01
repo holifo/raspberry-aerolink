@@ -26,8 +26,8 @@
   <tr class="ac-row">
     <td class="ac-col">{{ ui.aircraft(x, lang) }}</td>
     <td class="fl-no"><a href="/flights?q={{ (x.reg ?: x.hex)|url_encode }}">{{ x.reg ?: x.hex }}</a></td>
-    <td class="op hide-s" title="{{ x.model }}">{{ x.model ?: x.type }}</td>
-    <td class="op">{{ x.operator }}</td>
+    <td dir="auto" class="op hide-s" title="{{ x.model }}">{{ x.model ?: x.type }}</td>
+    <td dir="auto" class="op">{{ x.operator }}</td>
     <td class="num hide-m">{{ x.first|date('d/m/Y') }}</td>
     <td class="num hide-s">{{ ui.ago(x.last, now, lang) }}</td>
     <td class="num end">{{ x.flights }}</td>

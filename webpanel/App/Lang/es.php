@@ -515,6 +515,9 @@ return array(
   "st_until" => 'hasta las {t}',
   "sw_off" => 'Desactivado',
   "sw_on" => 'Activado',
-  "theme_toggle" => 'Modo claro / oscuro',
+  "theme" => 'Tema',
+  "theme_auto" => 'Como el dispositivo',
+  "theme_dark" => 'Oscuro',
+  "theme_light" => 'Claro',
   "upd_footer" => 'v{v} disponible',
 );
