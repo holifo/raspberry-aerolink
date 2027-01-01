@@ -40,17 +40,6 @@ from aerolink.parse import parse_line              # noqa: E402
 from aerolink.store import Store                   # noqa: E402
 
 CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'al1-webtest'
-LIBS = {
-    'https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/css/bootstrap.min.css': 'bootstrap/dist/css/bootstrap.min.css',
-    'https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js': 'bootstrap/dist/js/bootstrap.bundle.min.js',
-    'https://use.fontawesome.com/releases/v5.7.0/css/all.css': '@fortawesome/fontawesome-free/css/all.css',
-    'https://code.jquery.com/jquery-3.5.1.slim.min.js': 'jquery/dist/jquery.slim.min.js',
-    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css': 'leaflet/dist/leaflet.css',
-    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js': 'leaflet/dist/leaflet.js',
-    'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js': 'd3/dist/d3.min.js',
-    'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js': 'topojson-client/dist/topojson-client.min.js',
-    'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json': 'world-atlas/countries-110m.json',
-}
 PUBLIC = ['/', '/flights', '/flights?q=aegean', '/flights?day={day}', '/flights/show?id=1', '/flights/show?id=2', '/map',
           '/statistics', '/statistics?days=7', '/statistics?days=365', '/statistics/all', '/statistics/all?op=Ryanair&from={day}', '/statistics/aircraft?ac=narrow&to={day}', '/statistics/aircraft', '/statistics/aircraft?q=turkish&sort=last', '/about', '/live', '/admin/login']
 PUBLIC_DATA = ['/live/spectrum', '/flights/data', '/flights/data?q=A3', '/flights/status', '/map/data?hours=24', '/live/data', '/flights/photo?id=1', '/about/news', '/about/manifest']
@@ -153,17 +142,10 @@ def prepare(work, password='geheim-123'):
     for f in ('VERSION', 'CHANGELOG.md'):
         shutil.copy(REPO / f, wp / f)
     subprocess.run(['composer', 'install', '-q', '--no-interaction'], cwd=wp, check=True)
-    if not all((CACHE / 'node_modules' / m).is_dir() for m in ('playwright-core', 'world-atlas')):
+    if not (CACHE / 'node_modules/playwright-core').is_dir():
         CACHE.mkdir(parents=True, exist_ok=True)
         subprocess.run(['npm', 'init', '-y'], cwd=CACHE, check=True, stdout=subprocess.DEVNULL)
-        subprocess.run(['npm', 'install', '--silent', 'bootstrap@4.6.0', '@fortawesome/fontawesome-free@5.7.0',
-                        'jquery@3.5.1', 'leaflet@1.9.4', 'd3@7.9.0', 'topojson-client@3.1.0', 'world-atlas@2.0.2', 'playwright-core@1.56.0'], cwd=CACHE, check=True)
-    shutil.copytree(CACHE / 'node_modules', wp / 'public/lib', ignore=shutil.ignore_patterns('playwright-core'))
-    for f in (wp / 'App/Views').rglob('*.html'):
-        t = f.read_text()
-        for a, b in LIBS.items():
-            t = t.replace(a, '/lib/' + b)
-        f.write_text(re.sub(r'\s+integrity="[^"]+"', '', t))
+        subprocess.run(['npm', 'install', '--silent', 'playwright-core@1.56.0'], cwd=CACHE, check=True)
     data = settings.merged()
     data['admin_password'] = password
     v = render_config.variables(data)
@@ -211,6 +193,18 @@ def checks(site, work):
         if SECRET in body or 'CLIMB TO' in body or 'ATIS LGAV' in body or 'Climb to' in body or '(ATIS)' in body:
             leaks.append(p)
     check(not leaks, 'no message text in any public page or endpoint ' + ' '.join(leaks))
+    # the station serves the pages' styles, scripts and fonts itself: another site's being down changes nothing
+    views = '\n'.join(f.read_text() for f in (REPO / 'webpanel/App/Views').rglob('*.html'))
+    far = re.findall(r'<(?:script|link)\b[^>]*(?:src|href)="(https?:[^"]+)"', views) + re.findall(r'data-world="(https?:[^"]+)"', views)
+    csp = site.get('/flights')[2].get('Content-Security-Policy')
+    check(not far and not re.search(r'(script|style|font|connect|default)-src[^;]*https', csp), 'nothing of the pages from another site %s' % far)
+    libs = sorted(set(re.findall(r"'(/assets/lib/[^']+)'", views)))
+    lost = [f for f in libs if site.get(f)[0] != 200]
+    for f in libs:
+        if f.endswith('.css'):      # the fonts a browser takes (woff2) and the pictures
+            at = REPO / 'webpanel/public' / f[1:]
+            lost += [u for u in re.findall(r'url\("?([^")?#]+)', at.read_text()) if not u.startswith('data:') and not re.search(r'\.(eot|woff|ttf|svg)$', u) and not (at.parent / u).is_file()]
+    check(len(libs) >= 9 and not lost, '%d libraries on the station %s' % (len(libs), lost))
     for p in PUBLIC_DATA:
         code, body, _ = site.get(p)
         try:

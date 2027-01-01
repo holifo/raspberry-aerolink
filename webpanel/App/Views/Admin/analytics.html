@@ -48,7 +48,7 @@
     <h2>{{ lang['an_countries'] }}</h2>
     {% if not an.geo %}<p class="rx-note">{{ lang['an_geo_missing'] }}</p>{% endif %}
     <div class="an-geo">
-      <div id="an-map" class="an-map" data-world="https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json" data-label="{{ lang['an_countries'] }}"
+      <div id="an-map" class="an-map" data-world="{{ asset('/assets/lib/world-atlas/countries-110m.json') }}" data-label="{{ lang['an_countries'] }}"
            data-tip="{{ lang['an_map_tip'] }}" data-countries="{{ an.map|json_encode(constant('JSON_FORCE_OBJECT')) }}"></div>
       <div class="an-bars an-cc">
         {% if an.home %}<div class="an-row"><span class="an-name">{{ lang['an_home_net'] }}</span><span class="an-track"><span style="width: {{ (an.home * 100 / an.views)|round(1) }}%"></span></span><span class="an-pct">{{ an.home }}</span></div>{% endif %}
@@ -94,6 +94,6 @@
   {% endif %}
 {% endblock %}
 {% block js_includes %}{% if an %}
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous"></script>
+<script src="{{ asset('/assets/lib/d3/dist/d3.min.js') }}"></script>
+<script src="{{ asset('/assets/lib/topojson-client/dist/topojson-client.min.js') }}"></script>
 <script src="{{ asset('/assets/js/analytics.js') }}"></script>{% endif %}{% endblock %}

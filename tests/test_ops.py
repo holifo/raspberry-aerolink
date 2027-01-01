@@ -112,7 +112,7 @@ class Backup(Station):
         self.assertNotIn('stop', self.calls.read_text())
 
 
-class Alerts(Station):
+class Discord(Station):
     def setUp(self):
         super().setUp()
         self.posts, self.code = [], 204
@@ -141,6 +141,8 @@ class Alerts(Station):
         r = dict({'link': 'vdl2', 'state': 'listening', 'reason': '', 'quiet': 0}, **vdl2)
         (self.home / 'live/status.json').write_text(json.dumps({'state': r['state'], 'updated': int(time.time()) - age, 'receivers': [r]}))
 
+
+class Alerts(Discord):
     def check(self):
         r = self.run_script('alerts.sh')
         self.assertEqual((r.returncode, r.stderr), (0, ''))
@@ -232,6 +234,100 @@ class Countries(unittest.TestCase):
             f.write_text('old')
             self.assertEqual(geoip.build(str(f), ['nonsense'], 'test'), 0)
             self.assertEqual(f.read_text(), 'old')
+
+
+
+class Watch(Discord):
+    """watch_aircraft: a post when one of them is heard"""
+    def setUp(self):
+        super().setUp()
+        (self.app / 'webpanel').symlink_to(ROOT / 'webpanel')
+        self.db.unlink()
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        from aerolink.store import Store
+        Store(self.db).close()
+        self.sql("""INSERT OR REPLACE INTO aircraft (hex, reg, type, model, operator) VALUES
+          ('896180', 'A6-EPA', 'B77W', 'BOEING 777-300ER', NULL), ('468001', '502', 'F16', 'F-16C', NULL), ('3C6495', 'D-AIDU', 'A321', 'AIRBUS A-321', NULL),
+          ('4BAA01', 'TC-JVB', 'B738', 'BOEING 737-800', NULL), ('3C61F9', 'D-AHOY', 'F900', 'FALCON 900', NULL)""")
+
+    def heard(self, hex_, flight, reg, age=60, dest=None):
+        db = sqlite3.connect(self.db)
+        t = int(time.time()) - age
+        db.execute('INSERT INTO flights (hex, flight, reg, dest, first, last, messages) VALUES (?,?,?,?,?,?,1)', (hex_, flight, reg, dest, t - 60, t))
+        db.commit()
+        db.close()
+
+    def watch(self, what, **conf):
+        self.conf(**dict(dict(DISCORD_WEBHOOK=self.url, DISCORD_ALERTS='true', STATION_TITLE='My station', WATCH_AIRCRAFT=what), **conf))
+        r = self.run_script('alerts.sh', 'watch')
+        self.assertEqual((r.returncode, r.stderr), (0, ''))
+        out = [p['content'] for p in self.posts]
+        self.posts.clear()
+        return out
+
+    def test_each_way_to_name_one(self):
+        self.heard('896180', 'EK0105', 'A6-EPA', dest='LGAV')
+        self.heard('468001', None, '502')
+        self.heard('3C6495', 'LH077H', 'D-AIDU')
+        for what, has in (('A6-EPA', 'A6-EPA'), ('a6epa', 'A6-EPA'), ('896180', 'A6-EPA'), ('b77w', 'A6-EPA'), ('Emirates', 'A6-EPA'), ('EK105', 'A6-EPA'), ('EK*', 'A6-EPA'),
+                          ('military', '502'), ('Nobody, D-AI*; XYZ', 'D-AIDU')):
+            (self.home / 'live/watch.json').unlink(missing_ok=True)
+            got = self.watch(what)
+            self.assertEqual(len(got), 1, what)
+            self.assertIn(has, got[0], what)
+            self.assertEqual(got[0].count('\n'), 1, (what, got))          # the station's name and one aircraft
+        (self.home / 'live/watch.json').unlink()
+        self.assertIn('Athens (LGAV)', self.watch('B77W')[0])
+
+    def test_what_is_not_watched_is_not_posted(self):
+        self.heard('896180', 'EK0105', 'A6-EPA')
+        self.heard('3C61F9', 'TK0001', 'D-AHOY')                    # a business jet with an airline's code is not the airline's
+        self.assertEqual(self.watch('TC-JVB, A388, Turkish, *, E, helicopter'), [])
+
+    def test_zeros_count_in_a_registration_and_a_type_but_not_in_a_flight_number(self):
+        self.sql("INSERT INTO aircraft (hex, reg, type) VALUES ('A00001', 'N10004', 'A306')")
+        self.heard('A00001', 'A30612', 'N10004')
+        self.assertEqual(self.watch('N14, A36'), [])
+        self.assertEqual(len(self.watch('A306')), 1)
+        (self.home / 'live/watch.json').unlink()
+        self.assertEqual(len(self.watch('A3 612')), 1)
+
+    def test_once_a_visit_not_at_every_look(self):
+        self.heard('896180', 'EK0105', 'A6-EPA')
+        self.assertEqual(len(self.watch('A6-EPA')), 1)
+        self.assertEqual(self.watch('A6-EPA'), [])
+        f = self.home / 'live/watch.json'
+        f.write_text(json.dumps({k: v - 4 * 3600 for k, v in json.loads(f.read_text()).items()}))
+        self.assertEqual(len(self.watch('A6-EPA')), 1)
+
+    def test_an_old_flight_is_no_news(self):
+        self.heard('896180', 'EK0105', 'A6-EPA', age=3600)
+        self.assertEqual(self.watch('A6-EPA'), [])
+
+    def test_a_failed_watch_post_is_tried_again_and_the_webhook_stays_secret(self):
+        self.heard('896180', 'EK0105', 'A6-EPA')
+        self.code = 500
+        self.assertEqual(len(self.watch('A6-EPA')), 1)
+        self.code = 204
+        self.assertEqual(len(self.watch('A6-EPA')), 1)
+        self.assertNotIn('geheim', self.log.read_text())
+
+    def test_many_at_once_are_one_short_post(self):
+        for i in range(30):
+            self.heard('3C6%03d' % i, 'LH%04d' % i, 'D-AB%02d' % i)
+        text, = self.watch('LH*')
+        self.assertLess(len(text), 2000)
+        self.assertIn('+ 15', text)
+
+    def test_nothing_watched_or_no_webhook_does_nothing(self):
+        self.heard('896180', 'EK0105', 'A6-EPA')
+        self.assertEqual(self.watch(''), [])
+        self.assertEqual(self.watch('A6-EPA', DISCORD_WEBHOOK=''), [])
+        self.assertFalse((self.home / 'live/watch.json').exists())
+
+    def test_the_flights_page_is_linked_when_the_address_is_known(self):
+        self.heard('896180', 'EK0105', 'A6-EPA')
+        self.assertIn('<https://air.example.com/flights/show?id=1>', self.watch('A6-EPA', PUBLIC_HOST='air.example.com')[0])
 
 
 if __name__ == '__main__':

@@ -5,6 +5,8 @@ import math
 import re
 from dataclasses import dataclass
 
+from . import places
+
 
 @dataclass(frozen=True)
 class Message:
@@ -183,6 +185,11 @@ def _content(avlc):
     return {'kind': 'link'}
 
 
+def _located(c, direction, ts):
+    """c with the position the airline's own text gives, when the aircraft sent it"""
+    return dict(c, **places.find(c['label'], c['text'], ts)) if direction == 'down' and c['kind'] == 'acars' else c
+
+
 def _vdl2(v):
     avlc, t = v['avlc'], v['t']
     src, dst = avlc['src'], avlc['dst']
@@ -192,9 +199,10 @@ def _vdl2(v):
         who, direction = dst, 'up'
     else:
         return None
-    return Message(ts=t['sec'] + t.get('usec', 0) / 1e6, freq=int(v['freq']),
+    ts = t['sec'] + t.get('usec', 0) / 1e6
+    return Message(ts=ts, freq=int(v['freq']),
                    level=float(v['sig_level']), noise=float(v['noise_level']),
-                   hex=str(who['addr']).upper(), direction=direction, **_content(avlc))
+                   hex=str(who['addr']).upper(), direction=direction, **_located(_content(avlc), direction, ts))
 
 
 def _classic(v):
@@ -204,8 +212,9 @@ def _classic(v):
                     sublabel=v.get('sublabel'), mfi=v.get('mfi')))
     if not c['reg']:
         return None
-    return Message(ts=float(v['timestamp']), freq=int(round(v['freq'] * 1e6)), level=float(v['level']), noise=float(v['noise']),
-                   hex=None, direction='down' if str(v.get('block_id', '')).isdigit() else 'up', **c)
+    ts, direction = float(v['timestamp']), 'down' if str(v.get('block_id', '')).isdigit() else 'up'
+    return Message(ts=ts, freq=int(round(v['freq'] * 1e6)), level=float(v['level']), noise=float(v['noise']),
+                   hex=None, direction=direction, **_located(c, direction, ts))
 
 
 def parse_line(line):

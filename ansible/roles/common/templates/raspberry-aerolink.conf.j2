@@ -27,6 +27,8 @@ BACKUP_DIR={{ backup_dir|string|quote }}
 BACKUP_KEEP={{ backup_keep|int }}
 DISCORD_WEBHOOK={{ discord_webhook|string|quote }}
 DISCORD_ALERTS={{ discord_alerts|lower }}
+WATCH_AIRCRAFT={{ watch_aircraft|string|quote }}
+PUBLIC_HOST={{ (cloudflare_hostname if cloudflare_tunnel == 'named' else '')|string|quote }}
 STATION_TITLE={{ station_title|string|quote }}
 TLS_AUTO={{ tls_auto|lower }}
 UPDATE_CHECK={{ update_check|lower }}

@@ -76,6 +76,10 @@ web_datetime_format: 'd/m/Y H:i:s'
 discord_webhook: ""
 discord_alerts: true
 
+# watch_aircraft: post to Discord when one of these is heard, separated by commas: registrations, flight numbers,
+#                 types, airlines, military, helicopter; SX-* = every one that begins so (docs/discord.md)
+watch_aircraft: ""
+
 # ---- housekeeping ----------------------------------------------------------------------------
 # page_analytics: count the public pages' views for Admin > Analytics, in the station's own database:
 #                 no addresses kept, nothing sent anywhere

@@ -79,6 +79,7 @@ FORM = [
   ('discord', [
     ('discord_webhook', 's', 'Webhook', 'The channel the alerts go to. Not set = no posts.'),
     ('discord_alerts', '', 'Station alerts', 'A message when the station needs a look (not listening, a missing RTL-SDR, hours of silence, a full disk, a hot {machine}, a failed backup) and when it is fine again. Never the text of an aircraft\'s message.'),
+    ('watch_aircraft', '', 'Aircraft to look out for', 'A message when one of them is heard, separated by commas: a registration, flight number, type (A388), airline (Emirates), military, helicopter or business jet; SX-* = every one that begins so.'),
   ]),
   ('housekeeping', [
     ('aircraft_photos', '', 'Aircraft photos', 'A photo of the aircraft on a flight\'s page, from airport-data.com. The station sends it the aircraft\'s registration, and the visitor\'s browser loads the picture from there.'),
@@ -96,7 +97,7 @@ WHEN = {
   'web_port': ('enable_non_tls', None),
   'letsencrypt_email': ('tls_auto', None), 'duckdns_token': ('tls_auto', None), 'tls_public_port': ('tls_auto', None),
   'cloudflare_hostname': ('cloudflare_tunnel', ['named']), 'cloudflare_token': ('cloudflare_tunnel', ['named']),
-  'discord_alerts': ('discord_webhook', None), 'backup_keep': ('backup_dir', None),
+  'discord_alerts': ('discord_webhook', None), 'watch_aircraft': ('discord_webhook', None), 'backup_keep': ('backup_dir', None),
   'admin_username': ('lock_admin_page', None), 'admin_password': ('lock_admin_page', None),
 }
 

@@ -223,14 +223,14 @@ class Security {
     return Config::MESSAGES_PUBLIC || self::isAdmin();
   }
 
-  # Content-Security-Policy: the site's own files plus the CDNs and the map's tiles; inline scripts and styles are still allowed (the views have many), everything else
+  # Content-Security-Policy: the site's own files (the libraries too: public/assets/lib), the map's tiles and the aircraft photos; inline scripts and styles are still allowed (the views have many), everything else
   # (other sites' scripts, plugins, being framed elsewhere, forms posting away) is not
   const CSP = "default-src 'self'; "
-            . "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://code.jquery.com; "
-            . "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://use.fontawesome.com; "
-            . "font-src 'self' data: https://use.fontawesome.com https://cdn.jsdelivr.net; "
+            . "script-src 'self' 'unsafe-inline'; "
+            . "style-src 'self' 'unsafe-inline'; "
+            . "font-src 'self' data:; "
             . "img-src 'self' data: https://tile.openstreetmap.org https://airport-data.com https://www.airport-data.com; "
-            . "connect-src 'self' https://cdn.jsdelivr.net; "              # Admin > Analytics: the world map
+            . "connect-src 'self'; "
             . "worker-src 'self'; manifest-src 'self'; "
             . "frame-ancestors 'self'; "
             . "object-src 'none'; base-uri 'self'; form-action 'self'";

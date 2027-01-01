@@ -58,7 +58,8 @@ The newest 100, with a filter by kind and a search in the text, flight, registra
 ## Map
 
 Aircraft that sent a position in the last hour, 6 hours, 24 hours or 7 days. Exact positions are dots and
-rough ones circles of about 11 km. Most flights never send a position, so they aren't here.
+rough ones circles of about 11 km. Most flights never send a position, so they aren't here. The exact ones are
+from ADS-C reports and from the airlines' own messages.
 
 ## Statistics
 

@@ -2,6 +2,18 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.10.0 (2027-01-01)
+
+### Added
+- **Aircraft to look out for.** Name registrations, flight numbers, types, airlines, `military` or `helicopter` in Admin >
+  Settings > Discord (`watch_aircraft`), and a message comes to Discord within about two minutes of hearing one.
+- **More positions on the map.** Aircraft that say where they are in their airline's own messages are on it too, when the
+  text itself gives north and east and isn't older than ten minutes. For messages received from now on.
+
+### Changed
+- **The station serves every file of its pages itself**: the layout, icons, map and chart libraries came from three other
+  sites, and without them the pages looked broken. Only the map's pictures and the aircraft photos still come from elsewhere.
+
 ## Raspberry-AeroLink v1.9.1 (2027-01-01)
 
 ### Fixed

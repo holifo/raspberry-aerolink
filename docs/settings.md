@@ -74,6 +74,7 @@ the noise, not for the strongest signal. Signed in, that page also says when the
 |---|---|---|
 | `discord_webhook` | empty | The channel the [alerts](discord.md) go to. A password: over SSH only. |
 | `discord_alerts` | on | Post when the station needs a look, and when it is fine again. |
+| `watch_aircraft` | empty | Post when one of these [aircraft](discord.md#aircraft-to-look-out-for) is heard: `SX-DVG, A388, Emirates, military, SX-*`. |
 
 ## Housekeeping
 

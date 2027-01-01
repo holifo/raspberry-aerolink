@@ -179,6 +179,10 @@
     "discord_alerts": {
       "type": "boolean"
     },
+    "watch_aircraft": {
+      "type": "string",
+      "maxLength": 500
+    },
     "page_analytics": {
       "type": "boolean"
     },
@@ -235,6 +239,7 @@
     "tls_auto",
     "tls_public_port",
     "update_check",
+    "watch_aircraft",
     "web_datetime_format",
     "web_port",
     "web_server_name",

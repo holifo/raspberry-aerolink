@@ -102,6 +102,15 @@ the sky. Don't use it for navigation.
 ## What is new
 
 <details open>
+<summary><b>1.10: aircraft to look out for</b></summary>
+
+- A Discord message when a registration, type, airline or military aircraft of your choice is heard.
+- More aircraft on the map, from the positions in the airlines' own messages.
+- The pages need no other site for their looks any more.
+
+</details>
+
+<details>
 <summary><b>1.9: messages decoded deeper</b></summary>
 
 - Controllers' instructions in plain words: headings, speeds, crossing points, conditions and reasons.

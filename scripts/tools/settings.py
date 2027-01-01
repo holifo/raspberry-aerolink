@@ -315,6 +315,8 @@ def check_value(key, raw):
         value = value.strip().lower().rstrip('.')
     if 'enum' in prop and value not in prop['enum']:
         raise ValueError('%s takes one of: %s' % (key, ', '.join(str(v) for v in prop['enum'])))
+    if len(str(value)) > prop.get('maxLength', 1000):
+        raise ValueError('%s: at most %d characters' % (key, prop['maxLength']))
     if prop.get('pattern') and not re.search(prop['pattern'], str(value)):
         raise ValueError('%s: %r is not valid' % (key, value))
     if key in ('web_port', 'web_tls_port') and value in nginx_ports():
