@@ -66,6 +66,7 @@ abstract class Controller {
     fwrite($out, "\xEF\xBB\xBF");
     fputcsv($out, $cols, ',', '"', '');
     foreach ($rows as $r) {
+      if (isset($r['dest']) && !Airports::valid($r['dest'])) { $r['dest'] = null; }       # '....' of before v1.9.1
       if (isset($r['dest'])) { $r['dest_name'] = Airports::city($r['dest']); }
       fputcsv($out, array_map(function ($k) use ($r) {
         if ($k === 'first' || $k === 'last') { return date('Y-m-d H:i:s', $r[$k]); }

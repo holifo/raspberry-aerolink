@@ -256,7 +256,7 @@ def checks(site, work):
     con.commit()
     got = {r: [x['operator'] for x in data('q=' + r)] for _, _, r, _ in odd}
     check(all(v == [None] for v in got.values()), 'no airline is guessed: another part of the world, business jets, registrations %s' % got)
-    check('....' not in site.get('/flights')[1] and '....' not in site.get('/statistics')[1], 'a destination that is none is not shown')
+    check('....' not in site.get('/flights')[1] and '....' not in site.get('/statistics')[1] and '....' not in site.get('/flights/csv')[1], 'a destination that is none is not shown')
     con.executemany('DELETE FROM flights WHERE flight = ? AND reg = ?', [(f, r) for _, f, r, _ in odd])
     con.executemany('DELETE FROM aircraft WHERE hex = ?', [(h,) for h, _, _, _ in odd])
     con.commit()

@@ -24,12 +24,15 @@ HOME = dict(x.split(':') for x in (
     'UU:RE FR:IE EC:AT DS:CH VF:TR RR:PL MW:MT W4:MT BY:GB DI:EE CV:LU CD:NL D8:SE FH:TR U8:CY CS:CH QP:IN C6:UZ QY:DE '
     'FX:US 8H:BG N0:NO Z0:GB DK:DK SD:SD 3V:BE X7:BE 5C:IL HB:HK E6:AT X9:LT 5K:PT XZ:IT 3Z:PL 7O:HU MB:TR ZT:GB A0:GB '
     'HH:UZ FS:KZ 3F:AM QB:IR Y9:IR BQ:IT K4:US N8:US OY:US CK:CN MP:NL ZN:ZM CB:BE 4O:ME V3:RO F6:BG TE:PL 2W:ES 3P:PT '
-    'B8:ER 2U:IL 5G:AM MC:US 9P:PK UC:CL QT:CO U5:MT P5:CO XP:US MX:US VR:CV VI:RU MR:MN').split())
+    'D0:GB UJ:EG B8:ER 2U:IL 5G:AM MC:US 9P:PK UC:CL QT:CO U5:MT P5:CO XP:US MX:US VR:CV VI:RU MR:MN').split())
 # they often fly aircraft leased from Europe, with addresses from there
 LEASING = set('LB IL EG AE JO SA'.split())
 # two airlines with one code in the same part of the world: the one that still flies, or the bigger one
-KEEP = {'LH': 'Lufthansa', 'U5': 'SkyUp MT', 'CS': 'Chair Airlines', 'CB': 'Air Belgium', 'K4': 'Kalitta Air'}
-EXTRA = [('4S', 'EG', 'Red Sea Airlines')]        # airhex.com; not in the list yet
+KEEP = {'LH': 'Lufthansa', 'U5': 'SkyUp MT', 'CS': 'Chair Airlines', 'CB': 'Air Belgium', 'K4': 'Kalitta Air',
+        'UJ': 'AlMasria Universal Airlines'}
+# airhex.com, CMA CGM's Wikipedia page; not in the list yet
+EXTRA = [('4S', 'EG', 'Red Sea Airlines'), ('FL', 'RO', 'Fly Lili'), ('H3', 'RO', 'HelloJets'), ('HN', 'LT', 'Heston Airlines'), ('2S', 'TR', 'Southwind Airlines'),
+         ('KK', 'DE', 'Leav Aviation'), ('4M', 'TR', 'Mavi Gök Airlines'), ('2C', 'FR', 'CMA CGM Air Cargo')]
 
 
 def table(folder, name, delimiter=','):

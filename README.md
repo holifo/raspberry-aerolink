@@ -102,6 +102,15 @@ the sky. Don't use it for navigation.
 ## What is new
 
 <details open>
+<summary><b>1.9: messages decoded deeper</b></summary>
+
+- Controllers' instructions in plain words: headings, speeds, crossing points, conditions and reasons.
+- Flight plans with their waypoints, winds by level, clearances, ATIS, load sheets and Airbus fault reports, each with its values.
+- Speed, wind and next point from position reports, and packed messages (MIAM) opened.
+
+</details>
+
+<details>
 <summary><b>1.7 and 1.8: everything since the first day</b></summary>
 
 - The install works where sudo asks for a password, as on a Debian PC (1.7.1).

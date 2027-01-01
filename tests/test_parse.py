@@ -1,7 +1,7 @@
 import json, sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from aerolink.parse import parse_line, signal
+from aerolink.parse import clean, parse_line, signal
 
 FIX = Path(__file__).parent / 'fixtures'
 
@@ -70,6 +70,19 @@ class Parse(unittest.TestCase):
         m = fix('acars_up')
         self.assertEqual((m.hex, m.direction, m.flight), ('4691A2', 'up', None))
 
+    def test_a_destination_that_is_none_is_left_out(self):
+        for bad in ('....', 'LG', 'LGAV1', 'lgav', '1234'):
+            self.assertIsNone(parse_line((FIX / 'xid.json').read_text().replace('LGAV', bad)).dest, bad)
+
+    def test_damaged_numbers_and_text_are_no_message_or_a_clean_one(self):
+        line = (FIX / 'acars.json').read_text()
+        v = json.loads(line)
+        for k in ('freq', 'sig_level'):
+            self.assertIsNone(parse_line(json.dumps({'vdl2': dict(v['vdl2'], **{k: float('inf')})})), k)
+        self.assertIsNone(parse_line(json.dumps({'vdl2': dict(v['vdl2'], t={'sec': 10 ** 30})})))
+        self.assertIsNone(signal(json.dumps({'vdl2': dict(v['vdl2'], freq=float('inf'))})))
+        self.assertEqual(clean('A\ud800B'), 'AB')
+
     def test_logon_position_is_coarse(self):
         m = fix('xid')
         self.assertEqual((m.kind, m.lat, m.lon, m.alt, m.coarse, m.dest), ('xid', 37.9, 23.9, 7000, True, 'LGAV'))
@@ -77,6 +90,43 @@ class Parse(unittest.TestCase):
     def test_adsc_position_is_exact(self):
         m = fix('adsc')
         self.assertEqual((m.kind, m.lat, m.lon, m.alt, m.coarse), ('adsc', 37.90245, 23.98141, 31000, False))
+
+    def test_adsc_keeps_speed_wind_and_the_next_point(self):
+        v = json.loads((FIX / 'adsc.json').read_text())
+        tags = v['vdl2']['avlc']['acars']['arinc622']['adsc']['tags']
+        tags += [{'earth_ref_data': {'true_trk_deg': 263.671875, 'true_trk_valid': True, 'gnd_spd_kts': 516.0, 'vspd_ftmin': 0}},
+                 {'air_ref_data': {'true_hdg_deg': 266.8, 'true_hdg_valid': False, 'spd_mach': 0.8555, 'vspd_ftmin': 0.0}},
+                 {'meteo_data': {'wind_spd_kts': 43.5, 'wind_dir_true_deg': 46.40625, 'wind_dir_valid': True, 'temp_c': -62.75}},
+                 {'predicted_route': {'next_wpt': {'lat': 36.5, 'lon': 28.1, 'alt': 36000, 'eta_sec': 840}, 'next_next_wpt': {'lat': 0.0, 'lon': 0.0, 'alt': 0}}}]
+        m = parse_line(json.dumps(v))
+        self.assertEqual((m.kind, m.lat), ('adsc', 37.90245))
+        self.assertEqual(m.text.split('\n'), ['/ATHAXXA.ADS.SX-DVG0724', 'TRACK 263.7', 'GROUND SPEED 516', 'VERTICAL RATE 0', 'MACH 0.8555',
+                                              'WIND 46.4 43.5', 'TEMPERATURE -62.75', 'NEXT 36.5 28.1 36000 840'])
+
+    def test_broken_adsc_gives_no_position(self):
+        for where, change in (('adsc', {'err': True}), ('arinc622', {'crc_ok': False})):
+            v = json.loads((FIX / 'adsc.json').read_text())
+            a = v['vdl2']['avlc']['acars']['arinc622']
+            (a if where == 'arinc622' else a['adsc']).update(change)
+            m = parse_line(json.dumps(v))
+            self.assertEqual((m.kind, m.lat, m.label), ('acars', None, 'B6'), change)
+
+    def test_adsc_request_says_how_often(self):
+        v = json.loads((FIX / 'adsc.json').read_text())
+        v['vdl2']['avlc']['acars']['arinc622']['adsc']['tags'] = [{'periodic_contract_req': {'contract_num': 0, 'groups': [{'report_interval': {'interval_secs': 576}}]}}]
+        m = parse_line(json.dumps(v))
+        self.assertEqual((m.kind, m.text), ('acars', '/ATHAXXA.ADS.SX-DVG0724\nREPORT EVERY 576'))
+
+    def test_a_packed_message_is_opened(self):
+        v = json.loads((FIX / 'acars.json').read_text())
+        a = v['vdl2']['avlc']['acars']
+        inner = {'label': 'H1', 'sublabel': 'DF', 'message': {'text': 'A350,000456,1,1/REP081,01,01'}}
+        a.update(label='MA', msg_text='T12!<<+b/k.E', miam={'single_transfer': {'miam_core': {'version': 1, 'pdu_type': 0, 'data': {'acars': inner}}}})
+        m = parse_line(json.dumps(v))
+        self.assertEqual((m.kind, m.label, m.text, m.flight), ('acars', 'H1 DF', 'A350,000456,1,1/REP081,01,01', 'A30123'))
+        inner['message'] = {'octet_string': [1, 2]}          # not text: as it came
+        m = parse_line(json.dumps(v))
+        self.assertEqual((m.label, m.text), ('MA', 'T12!<<+b/k.E'))
 
     def test_cpdlc_reads_like_the_controller_said_it(self):
         m = fix('cpdlc')

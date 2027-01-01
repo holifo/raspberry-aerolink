@@ -2,6 +2,37 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.9.1 (2027-01-01)
+
+### Fixed
+- A flight could lose its destination when the aircraft then sent an empty one (`....`); the CSV file showed those dots.
+- A damaged message that the database refuses no longer stops the listening service.
+- Nine airlines were missing: Southwind, Heston, Fly Lili, HelloJets, Leav Aviation, Mavi Gök, CMA CGM Air Cargo,
+  DHL Air UK and AlMasria. Flights already in the list get their names too.
+
+### Changed
+- The listening service gives way more to a satellite pass that is being recorded on another RTL-SDR.
+- The settings page of the docs says what each channel costs in processor time.
+
+## Raspberry-AeroLink v1.9.0 (2026-12-31)
+
+### Added
+- **Messages are decoded much deeper**, in all nine languages, with the values under the sentence:
+  - controllers and pilots (CPDLC): over 100 kinds of instruction, request and report, such as headings, speeds, crossing a
+    point at a level, conditions ("at this point, climb to …"), offsets and reasons;
+  - flight computers: the flight plan with its waypoints, runways and arrival route, winds by level, destination, runway and
+    arrival time, and the temperature and wind in position reports;
+  - Airbus fault reports and warnings in the aircraft's own words, with their time;
+  - departure and oceanic clearances, ATIS (letter, runways, wind, pressure) and load sheets (passengers, weights, fuel);
+  - which radio link an aircraft uses, and positions and times in several airlines' own formats.
+- **Position reports to controllers (ADS-C)** keep speed, track, Mach, wind, temperature and the next point.
+- **Packed messages (MIAM)** are stored opened, as the readable text that was inside.
+
+Messages already stored gain from this too, except the last two, which need the message to be received again.
+
+### Fixed
+- An ADS-C report that arrived broken no longer gives a position.
+
 ## Raspberry-AeroLink v1.8.0 (2026-12-31)
 
 ### Added

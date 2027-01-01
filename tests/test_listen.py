@@ -283,6 +283,12 @@ class Service(unittest.TestCase):
         self.assertTrue(wait(lambda: self.count() > before + 25))
         self.assertEqual(sum('database' in x for x in (self.d / 'log').read_text().splitlines()), 1)
 
+    def test_a_message_the_database_refuses_does_not_end_it_or_hold_up_the_others(self):
+        self.start(FAKE_VDL2='odd')
+        self.assertTrue(wait(lambda: self.count() > 3))
+        self.assertIsNone(self.p.poll())
+        self.assertEqual(len(self.starts()), 1)
+
     def test_stopping_the_service_leaves_nothing_behind(self):
         self.start()
         pid = wait(self.holds)[0]

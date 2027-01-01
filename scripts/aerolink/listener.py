@@ -454,7 +454,10 @@ class Listener:
             return
         try:
             for m in self.pending:
-                self.db().add(m)
+                try:
+                    self.db().add(m)
+                except (ValueError, OverflowError) as e:      # damaged on its way: the others go on
+                    self.log('A message could not be stored (%s)' % type(e).__name__, 'WARN')
             self.store.commit()
             self.pending = []
         except sqlite3.Error as e:

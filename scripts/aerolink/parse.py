@@ -1,6 +1,7 @@
 """One line of JSON from dumpvdl2 (VDL2) or acarsdec (classic ACARS) -> Message, or None when it
 isn't about an aircraft. signal() gives the level of any line, a ground station's too."""
 import json
+import math
 import re
 from dataclasses import dataclass
 
@@ -28,7 +29,7 @@ class Message:
 def clean(s):
     """Text without control characters (line breaks stay)."""
     s = str(s or '').replace('\r\n', '\n').replace('\r', '\n')
-    return re.sub(r'[^\n\t\x20-\x7e\xa0-\U0010ffff]', '', s).strip()
+    return re.sub(r'[^\n\t\x20-\x7e\xa0-\ud7ff\ue000-\U0010ffff]', '', s).strip()
 
 
 def _find(o, key):
@@ -83,7 +84,53 @@ def _position(d):
     return {'lat': lat, 'lon': lon, 'alt': int(alt) if isinstance(alt, (int, float)) else None}
 
 
+def _adsc(tags):
+    """What an ADS-C report says besides the position, one value a line (webpanel/Lib/Readable.php reads them)."""
+    d = {}
+    for t in tags if isinstance(tags, list) else []:
+        if isinstance(t, dict):
+            d.update((k, v) for k, v in t.items() if isinstance(v, dict))
+    out = []
+
+    def add(name, group, *keys, valid=None):
+        g = d.get(group, {})
+        v = [g.get(k) for k in keys]
+        if all(isinstance(x, (int, float)) for x in v) and (valid is None or g.get(valid)):
+            out.append(name + ' ' + ' '.join(('%.4f' % x).rstrip('0').rstrip('.') for x in v))
+    for k in ('true_trk_deg', 'true_hdg_deg', 'wind_dir_true_deg'):
+        for g in d.values():
+            if isinstance(g.get(k), float):
+                g[k] = round(g[k], 1)
+    add('TRACK', 'earth_ref_data', 'true_trk_deg', valid='true_trk_valid')
+    add('GROUND SPEED', 'earth_ref_data', 'gnd_spd_kts')
+    add('VERTICAL RATE', 'earth_ref_data', 'vspd_ftmin')
+    add('HEADING', 'air_ref_data', 'true_hdg_deg', valid='true_hdg_valid')
+    add('MACH', 'air_ref_data', 'spd_mach')
+    add('WIND', 'meteo_data', 'wind_dir_true_deg', 'wind_spd_kts', valid='wind_dir_valid')
+    add('TEMPERATURE', 'meteo_data', 'temp_c')
+    n = d.get('predicted_route', {}).get('next_wpt')
+    if isinstance(n, dict) and _position(n):
+        d['next'] = n
+        add('NEXT', 'next', 'lat', 'lon', 'alt', 'eta_sec')
+    every = _find(d.get('periodic_contract_req'), 'interval_secs')
+    if isinstance(every, int) and every > 0:
+        out.append('REPORT EVERY %d' % every)
+    return out
+
+
+def _unpacked(ac):
+    """The ACARS message inside a packed one (MIAM), when the decoder could open it and it is text."""
+    core = _find(ac.get('miam'), 'miam_core')
+    inner = _find(core, 'acars')
+    text = _find(inner, 'message') if isinstance(inner, dict) else None
+    text = text.get('text') if isinstance(text, dict) else None
+    if not isinstance(text, str) or not clean(text) or not clean(inner.get('label')):
+        return ac
+    return dict(ac, msg_text=text, label=inner['label'], sublabel=inner.get('sublabel'), mfi=inner.get('mfi'))
+
+
 def _acars(ac):
+    ac = _unpacked(ac)
     # H1 stands for many things: what follows it (H1 M1, H1 M1/B6) says which. It isn't in the text.
     label = clean(ac.get('label'))
     if ac.get('sublabel'):
@@ -91,11 +138,15 @@ def _acars(ac):
     m = {'label': label, 'text': clean(ac.get('msg_text')),
          'flight': clean(ac.get('flight')) or None, 'reg': clean(ac.get('reg')).lstrip('.') or None}
     m['kind'] = 'acars' if m['text'] else 'link'
-    for key in ('basic_report', 'emerg_basic_report'):
-        r = _find(ac, key)
-        if isinstance(r, dict):
-            m.update(_position(r), kind='adsc')
-            break
+    a = ac.get('arinc622')
+    adsc = a.get('adsc') if isinstance(a, dict) else None
+    if isinstance(adsc, dict) and not adsc.get('err') and a.get('crc_ok') is not False:   # a broken one: no position
+        m['text'] = '\n'.join([m['text']] + _adsc(adsc.get('tags'))).strip()
+        for key in ('basic_report', 'emerg_basic_report'):
+            r = _find(adsc, key)
+            if isinstance(r, dict):
+                m.update(_position(r), kind='adsc')
+                break
     said = _elements(ac)
     if said:
         m.update(kind='cpdlc', text='\n'.join(said))
@@ -111,7 +162,8 @@ def _content(avlc):
         p = {t.get('name'): t.get('value') for t in (xid.get('vdl_params') or []) if isinstance(t, dict)}
         m = {'kind': 'xid', 'label': clean(xid.get('type')), 'text': clean(xid.get('type_descr'))}
         if isinstance(p.get('dst_airport'), str):
-            m['dest'] = clean(p['dst_airport']) or None
+            # '....' while none is entered: that must not take the place of one it sent before
+            m['dest'] = p['dst_airport'] if re.fullmatch('[A-Z]{4}', p['dst_airport']) else None
         loc = p.get('ac_location')
         if isinstance(loc, dict) and isinstance(loc.get('loc'), dict):
             pos = _position(dict(loc['loc'], alt=loc.get('alt')))
@@ -159,8 +211,9 @@ def _classic(v):
 def parse_line(line):
     try:
         v = json.loads(line)
-        return _vdl2(v['vdl2']) if 'vdl2' in v else _classic(v)
-    except (ValueError, KeyError, TypeError, AttributeError):
+        m = _vdl2(v['vdl2']) if 'vdl2' in v else _classic(v)
+        return m if m and 0 <= m.ts < 2 ** 40 and math.isfinite(m.level) else None
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
         return None
 
 
@@ -172,5 +225,5 @@ def signal(line):
             v = v['vdl2']
             return int(v['freq']), float(v['sig_level']), float(v['noise_level'])
         return int(round(v['freq'] * 1e6)), float(v['level']), float(v['noise'])
-    except (ValueError, KeyError, TypeError, AttributeError):
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
         return None
