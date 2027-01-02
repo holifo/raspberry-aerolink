@@ -111,13 +111,18 @@ can still be added to the home screen as a link.
 
 ## Admin
 
+At the top of the first page, a strip says in one line whether the station is well: green, orange (it works, but
+something needs a look) or red (nothing is received, or the disk is full). Its tiles show the receiver, the last signal
+with its 30-day average, the disk and the messages in the last hour. What needs attention is listed below them with a
+link. A pause for a satellite pass is not a problem.
+
 - **Settings:** every [setting](settings.md) except the sign-in and the tokens, which are changed over SSH.
 - **Live log:** the station's log as it is written, with a filter, and the computer's processor, temperature, memory,
   disk and load, each RTL-SDR, the last [backup](backups.md) and the [problems](discord.md) found.
 - **Analytics:** how often the public pages are viewed, by day, hour, page, country, device and language. It is counted in
   the station's own database without keeping addresses: a visitor counts once a day and can't be followed to the
   next. Your own views while signed in, bots and link previews are left out. Views are deleted after 180 days;
-  [`page_analytics`](settings.md#housekeeping) switches it off. The world map's drawing is loaded from jsDelivr.
+  [`page_analytics`](settings.md#housekeeping) switches it off.
 - **Security:** wrong sign-ins and banned addresses, with their countries. Ten wrong sign-ins within 15 minutes ban an address
   for 15 minutes, then 6 hours, 7 days and 30 days. An address in your home network is never banned
   for more than 15 minutes, and you can lift a ban here.

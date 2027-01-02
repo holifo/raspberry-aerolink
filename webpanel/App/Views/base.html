@@ -113,7 +113,7 @@
 
     <script>
       // the page's strings for scripts: tr(KEY, ENGLISH)
-      window.AL1_LANG = {{ lang|filter((v, k) => k|slice(0, 3) != 'rd_')|json_encode(constant('JSON_HEX_TAG'))|raw }};
+      window.AL1_LANG = {{ lang|filter((v, k) => k|slice(0, 3) not in ['rd_', 'ov_'])|json_encode(constant('JSON_HEX_TAG'))|raw }};
       window.AL1_LOCALE = '{{ lang_locale }}';
       window.tr = function (key, def) { return (window.AL1_LANG && window.AL1_LANG[key]) || def; };
       (function () {

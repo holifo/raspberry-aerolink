@@ -575,6 +575,68 @@ def admin_pages(site, work):
     check('full' not in Site(site.port).get('/about')[1].split('app.min')[0] or 'The disk is' not in Site(site.port).get('/about')[1], 'the problems are the admin\'s')
 
 
+def status_strip(site, work, wp):
+    print('Status strip')
+    live, now = work / 'live', int(time.time())
+    kept = {n: (live / n).read_text() for n in ('status.json', 'alerts.json', 'backup.json', 'update.json')}
+    base = json.loads(kept['status.json'])
+    vdl2, acars = dict(base['receivers'][0]), dict(base['receivers'][1], state='listening', reason='')
+    db = sqlite3.connect(work / 'panel.db', timeout=5)
+    def strip(receivers=(vdl2,), alerts=(), made=now, updated=now + 86400, backup=None, lang='en'):
+        (live / 'status.json').write_text(json.dumps(dict(base, updated=updated, receivers=list(receivers), state=receivers[0]['state'] if receivers else 'starting')))
+        (live / 'alerts.json').write_text(json.dumps({'made': made, 'alerts': [{'key': k, 'since': made, 'text': k + ' <i>text'} for k in alerts]}))
+        (live / 'backup.json').write_text(json.dumps(backup or {'made': now, 'ok': True, 'text': '', 'file': 'x', 'size': 1}))
+        html = site.get('/admin/settings', cookie='al1-lang=' + lang)[1]
+        m = re.search(r'<section class="as as-(\w+)".*?</section>', html, re.S)
+        if not m or BAD.search(html):
+            return None, [], [], html
+        return m.group(1), re.findall(r'as-tile as-(\w+)', m.group(0)), re.findall(r'<li class="as-(\w+)">.*?<a href="([^"]+)"', m.group(0), re.S), m.group(0)
+    level, tiles, todo, html = strip([vdl2, acars])
+    check(level == 'ok' and tiles[0] == 'ok' and len(tiles) == 4 and not todo and 'All is well' in html, 'all is well: green, four tiles, nothing to do')
+    last = db.execute('SELECT level FROM messages WHERE level IS NOT NULL ORDER BY ts DESC LIMIT 1').fetchone()[0]
+    check('%.1f dB' % last in html and '30-day average' in html, 'the last signal and its average')
+    n = db.execute('SELECT COUNT(*) FROM messages WHERE ts > ?', (now - 3600,)).fetchone()[0]
+    check('<strong>%d</strong>' % n in html and SECRET not in html, 'how many messages in the last hour, none of their text')
+    paused = dict(vdl2, state='paused', reason='meteor', until=now + 600)
+    level, tiles, todo, html = strip([paused])
+    check((level, tiles[:1], todo) == ('ok', ['none'], []) and 'Weather satellite pass' in html, 'a satellite pass is not a problem')
+    level, tiles, todo, html = strip([vdl2, dict(acars, state='fault', reason='no_dongle')])
+    check((level, tiles[:1], todo) == ('warn', ['warn'], [('warn', '/admin/log')]) and 'ACARS is not receiving' in html and 'no free RTL-SDR' in html, 'one of two receivers fails: orange')
+    level, tiles, todo, html = strip([dict(vdl2, state='fault', reason='<b>gone')])
+    check((level, tiles[:1], todo) == ('bad', ['bad'], [('bad', '/admin/log')]) and '&lt;b&gt;gone' in html, 'nothing is received: red, with the reason')
+    check(strip([vdl2], updated=now - 61)[:3:2] == ('bad', [('bad', '/admin/log')]), 'the service is not running: red')
+    check(strip([dict(vdl2, state='starting')])[0] == 'ok' and strip([])[0] == 'ok', 'the service just started, as after saving: no alarm')
+    check(strip(made=now - 3700, alerts=['hot'])[:3:2] == ('warn', [('warn', '/admin/log')]), 'old checks are never green, and not shown as new')
+    level, _, todo, html = strip(alerts=['quiet_vdl2', 'disk', 'hot', 'power', 'cert', 'fault_vdl2', 'service', 'odd'])
+    check(level == 'bad' and [t[0] for t in todo] == ['bad'] + ['warn'] * 4 and ('warn', '/live') in todo and 'quiet_vdl2 &lt;i&gt;text' in html,
+          'the worst first; what is read now is not taken from the old checks')
+    check(strip(backup={'made': now, 'ok': False, 'text': 'no space'})[0] == 'warn' and 'no space' in site.get('/admin/settings')[1], 'the last backup failed')
+    config, old = wp / 'Config/Config.php', {'made': now - 3 * 86400, 'ok': True, 'text': ''}
+    text = config.read_text()
+    check('const BACKUPS = false;' in text and strip(backup=old)[0] == 'ok', 'backups are off: an old one is no problem')
+    config.write_text(text.replace('const BACKUPS = false;', 'const BACKUPS = true;'))
+    time.sleep(2.5)                                     # OPcache looks at a file again after 2 s
+    check(strip(backup=old)[0] == 'warn', 'no backup for days')
+    config.write_text(text)
+    time.sleep(2.5)
+    (live / 'update.json').write_text(json.dumps(dict(json.loads(kept['update.json']), status='update', latest='99.0.0')))
+    level, _, todo, html = strip()
+    check((level, todo) == ('ok', [('info', '/about')]) and 'v99.0.0' in html, 'an update is listed and stays green')
+    (live / 'update.json').write_text(kept['update.json'])
+    db.execute('CREATE TABLE was AS SELECT * FROM messages')
+    db.execute('DELETE FROM messages')
+    db.commit()
+    level, tiles, _, html = strip()
+    check(level == 'ok' and tiles[1] == 'none' and '<strong>0</strong>' in html, 'a station that has heard nothing yet')
+    db.executescript('INSERT INTO messages SELECT * FROM was; DROP TABLE was;')
+    for lang in LANGS:
+        level, _, todo, html = strip(alerts=['quiet_vdl2', 'hot'], lang=lang)
+        check(level == 'warn' and len(todo) == 2 and not re.search(r'\{\w+\}', html), 'in ' + lang)
+    check(all('class="as ' not in site.get(p)[1] for p in ('/admin/log', '/admin/security', '/about', '/live')), 'only on the first page of Admin')
+    for n, text in kept.items():
+        (live / n).write_text(text)
+
+
 class Photos(http.server.BaseHTTPRequestHandler):
     """Stands in for airport-data.com: answers by registration, and counts what it is asked"""
     asked = []
@@ -718,6 +780,7 @@ def main():
         statistics(site, work)
         checks(site, work)
         admin_pages(site, work)
+        status_strip(site, work, wp)
         forged(work, wp)
         errors = [x for x in (work / 'php.log').read_text().splitlines() if re.search(r'PHP (Fatal|Warning|Notice|Deprecated|Parse)', x)]
         check(not errors, 'no PHP errors in the log ' + ' | '.join(errors[:3]))

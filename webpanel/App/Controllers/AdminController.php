@@ -180,6 +180,7 @@ class AdminController extends \Lib\Controller {
       unset($sec, $row);
     }
     $args = array_merge($args, array('sections' => $sections,
+                                     'st' => \Lib\AdminStatus::build($this->db_conn),
                                      'result' => $result,
                                      'saved_n' => (int)($args['n'] ?? 0),
                                      'install_n' => (int)($args['i'] ?? 0),

@@ -109,6 +109,14 @@ the sky. Don't use it for navigation.
 ## What is new
 
 <details open>
+<summary><b>1.12: the station at a glance</b></summary>
+
+- The top of Admin says in one line whether all is well, with the receiver, the last signal, the disk and the last hour's messages.
+- What needs attention is listed below it, with a link to where it can be looked into.
+
+</details>
+
+<details>
 <summary><b>1.11: five colour themes</b></summary>
 
 - Solarized Light, Nord, Dracula, Gruvbox, and Neon on true black for OLED screens, in the palette menu at the top right.

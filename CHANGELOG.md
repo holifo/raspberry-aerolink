@@ -2,6 +2,13 @@
 
 All notable changes to Raspberry-AeroLink. Releases are `## Raspberry-AeroLink vX (date)`.
 
+## Raspberry-AeroLink v1.12.0 (2027-01-02)
+
+### Added
+- **The station's state at the top of Admin**: one line in green, orange or red, and four tiles: the receiver, the last
+  signal with its 30-day average, the disk and the messages in the last hour. Below them is what needs attention, each with a link
+  to where it can be looked into. A pause for a satellite pass is not a problem. Raspberry-SatWX has the same strip.
+
 ## Raspberry-AeroLink v1.11.0 (2027-01-01)
 
 ### Added

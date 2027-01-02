@@ -52,10 +52,12 @@
 
 {% block stylesheets %}
   <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin-status.css') }}">
 {% endblock %}
 
 {% block body %}
   {% include('Admin/nav.html') %}
+  {% include('Admin/status.html') %}
 
   {# Admin > Settings: every setting of config/settings.yml, grouped. Saving runs
      scripts/settings_web.sh apply as the station user (AdminController::settingsAction). #}

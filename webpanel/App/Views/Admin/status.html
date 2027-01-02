@@ -1,0 +1,40 @@
+{# The status strip (Lib\AdminStatus): one line, four tiles, what needs attention.
+   The average's number has a left-to-right mark in front (U+200E), or Arabic puts its minus behind it. Its look, admin-status.css, is the same file in Raspberry-SatWX, Raspberry-Downlink and Raspberry-AeroLink. #}
+{% set icons = {'ok': 'fa-check-circle', 'warn': 'fa-exclamation-triangle', 'bad': 'fa-times-circle', 'info': 'fa-info-circle'} %}
+<section class="as as-{{ st.level }}" aria-label="{{ lang['ov_title'] }}">
+  <div class="as-head"><i class="fas {{ icons[st.level] }}" aria-hidden="true"></i> {{ {'ok': lang['ov_ok'], 'warn': lang['ov_warn'], 'bad': lang['ov_bad']}[st.level] }}</div>
+  <div class="as-tiles">
+    <div class="as-tile as-{{ st.receiver.state }}">
+      <span class="as-label"><i class="fas fa-plug" aria-hidden="true"></i> {{ lang['ov_receiver'] }}</span>
+      <strong>{{ st.receiver.text ? lang[st.receiver.text] : '–' }}</strong>
+      {% if st.receiver.reason %}<span class="as-sub">{{ lang['st_' ~ st.receiver.reason] }}{% if st.receiver.until %}, {{ lang['st_until']|replace({'{t}': st.receiver.until}) }}{% endif %}</span>
+      {% else %}{% for n in st.receiver.names %}<span class="as-sub">{{ n }}</span>{% endfor %}{% endif %}
+    </div>
+    <div class="as-tile as-{{ st.signal ? 'ok' : 'none' }}">
+      <span class="as-label"><i class="fas fa-signal" aria-hidden="true"></i> {{ lang['ov_signal'] }}</span>
+      <strong>{% if st.signal %}<bdi>{{ st.signal.last|number_format(1, '.', '') }} dB</bdi>{% else %}–{% endif %}</strong>
+      {% if st.signal and st.signal.avg is not null %}<span class="as-sub">{{ lang['ov_avg']|replace({'{n}': '‎' ~ st.signal.avg|number_format(1, '.', '')}) }}</span>{% endif %}
+    </div>
+    {% if st.disk %}
+    <div class="as-tile as-{{ st.disk.state }}">
+      <span class="as-label"><i class="fas fa-hdd" aria-hidden="true"></i> {{ lang['ov_disk'] }}</span>
+      <strong>{{ lang['ov_free']|replace({'{n}': st.disk.free|number_format(st.disk.free < 10 ? 1 : 0, '.', ' ')}) }}</strong>
+      <span class="as-bar" role="img" aria-label="{{ st.disk.pct }} %"><span style="width: {{ st.disk.pct }}%"></span></span>
+    </div>
+    {% endif %}
+    <div class="as-tile as-none">
+      <span class="as-label"><i class="fas fa-comment-dots" aria-hidden="true"></i> {{ lang['nav_messages'] }}</span>
+      <strong>{{ st.messages|number_format(0, '', ' ') }}</strong>
+      <span class="as-sub">{{ lang['ov_hour'] }}</span>
+    </div>
+  </div>
+  {% if st.todo %}
+  <ul class="as-todo">
+    {% for t in st.todo %}
+    <li class="as-{{ t.level }}"><i class="fas {{ icons[t.level] }}" aria-hidden="true"></i>
+      <a href="{{ t.link }}">{{ lang[t.key]|replace({'{n}': t.n, '{v}': t.n}) }}</a>
+      {% if t.detail %}<span class="as-sub"><bdi>{{ t.detail == 'no_dongle' ? lang['st_no_dongle'] : t.detail }}</bdi></span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

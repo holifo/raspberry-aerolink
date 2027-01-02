@@ -79,6 +79,11 @@ class Station {
                  'live' => microtime(true) * 1000 - $h['ms'] < 5000, 'channels' => $channels, 'rows' => base64_encode($rows));
   }
 
+  # the service has written nothing for a minute: it isn't running (just after a start it has, but has no state yet)
+  public static function stale() {
+    return time() - (self::read()['updated'] ?? 0) > 60;
+  }
+
   # for everyone: state (listening, paused, fault, off), why it is paused, until when
   public static function status() {
     $s = self::read();
